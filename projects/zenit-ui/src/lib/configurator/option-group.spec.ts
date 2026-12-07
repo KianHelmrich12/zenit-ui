@@ -243,6 +243,28 @@ describe('ZOptionGroup', () => {
     expect(karten[0].querySelector('z-badge')).toBeNull();
   });
 
+  it('names each radio by title, price and badge, and keeps the description out of the name', () => {
+    const fixture = TestBed.createComponent(ModellHost);
+    fixture.detectChanges();
+    const alle = radios(fixture);
+    const text = (ids: string | null) =>
+      (ids ?? '')
+        .split(' ')
+        .map((id) => fixture.nativeElement.querySelector(`#${id}`)?.textContent?.trim())
+        .join(' ');
+
+    expect(text(alle[0].getAttribute('aria-labelledby'))).toBe('2 GB');
+    expect(text(alle[1].getAttribute('aria-labelledby'))).toBe('4 GB Empfohlen');
+    expect(text(alle[2].getAttribute('aria-labelledby'))).toBe('6 GB 11,74 €');
+    for (const radio of alle) {
+      const beschreibung = radio.getAttribute('aria-describedby') ?? '';
+      const name = radio.getAttribute('aria-labelledby') ?? '';
+      expect(beschreibung).toMatch(/^z-options-\d+-\d$/);
+      expect(name.split(' ')).not.toContain(beschreibung);
+    }
+    expect(text(alle[2].getAttribute('aria-describedby'))).toBe('etwa 15 Spieler');
+  });
+
   it('adds z-options--compact only while compact holds', () => {
     const fixture = TestBed.createComponent(ModellHost);
     fixture.detectChanges();

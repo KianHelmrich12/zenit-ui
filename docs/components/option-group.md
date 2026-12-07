@@ -164,6 +164,9 @@ fieldset with its legend.
   scripted; it is what the native radios do.
 - The focus ring hangs on the card through `:has(input:focus-visible)`, because the input itself is
   transparent.
+- Each radio is named through `aria-labelledby` by the card's title, then its price, then its badge,
+  for example "4 GB 3,96 € Empfohlen". The description or the reason is not part of the name; it
+  reaches the radio only through `aria-describedby`, so it is read once.
 - A locked card shows its reason in the card and points at it with `aria-describedby`, so the
   reason is never only a colour.
 - `required` sits on every radio, so each one is announced as required, and `aria-invalid="true"`
