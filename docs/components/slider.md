@@ -171,6 +171,10 @@ track, so the slider is never the only place the amount appears.
   `aria-disabled="true"` instead of being disabled natively, so it keeps the focus it has just been
   given and the state is still announced; its click is swallowed. A `disabled` slider is the one
   case where both buttons really are disabled, because there is nothing to focus for.
+- A click on a stepper leaves the focus on the button, so the changed `aria-valuetext` of the range
+  input would go unheard. Each step therefore announces the new value with its unit through the CDK
+  `LiveAnnouncer`, politely, with the same text as the value next to the label ("10 GB"). A click
+  that changes nothing, at the end of the scale or on a locked slider, announces nothing.
 
 ## Responsive
 
