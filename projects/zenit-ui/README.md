@@ -239,7 +239,7 @@ Entries marked "(addition)" are not part of the reference table (`spec/guideline
 | PriceSummary | `z-price-summary` | `label`, `price`, `period`, `lines: {label, value}[]`, `note`; content is the button; `total: {label, value} \| null`, `loading`, `error`, `retryLabel`, `(retry)`, `legalNote` (additions) |
 | SpecList | `z-spec-list` | `items: {term, value, note, mono}[]` |
 | Faq | `z-faq` | `question`, `open`; content is the answer; `headingLevel` (addition) |
-| OptionGroup (addition) | `z-option-group` | `legend`, `hint`, `options: ZOption[]`, `[(value)]`, `compact`, `disabled`; Forms |
+| OptionGroup (addition) | `z-option-group` | `legend`, `hint`, `options: ZOption[]`, `[(value)]`, `compact`, `disabled`, `required`, `invalid`, `touched`, `ariaDescribedby`; Forms |
 | Combobox (addition) | `z-combobox` | `options: ZComboOption[]`, `[(value)]`, `placeholder`, `emptyText`, `inputId`, `ariaLabel`, `ariaLabelledby`, `disabled`, `filterLocally`, `loading`, `allowCustom`, `minQueryLength`, `selectedLabel`, `(queryChange)`; Forms |
 | Wizard (addition) | `z-wizard`, `z-wizard-step`, `[zWizardActions]` | `title`, `summary`, `state: 'done' \| 'current' \| 'locked'`, `headingLevel: 2 \| 3 \| 4`, `editLabel`, `(edit)` on `z-wizard-step`; content is the fields of the step; slot `[zWizardActions]` |
 | Config (addition) | `z-config`, `[zConfigAside]` | none; content is the form column, slot `[zConfigAside]` the sticky right column |

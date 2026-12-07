@@ -24,14 +24,18 @@ import { ZOption, ZOptionGroup } from 'zenit-ui';
 
 Selector: `z-option-group`
 
-| Input      | Type                    | Default     | Description                                                                      |
-| ---------- | ----------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `legend`   | `string`                | `''`        | The question or term above the cards, rendered as the `<legend>`.                |
-| `hint`     | `string`                | `''`        | Addition after the legend, in a `<small>`. Empty renders nothing.                |
-| `options`  | `readonly ZOption<T>[]` | `[]`        | The cards in display order, at most six. Tracked by `value`, which is unique.    |
-| `value`    | `T`                     | `undefined` | The chosen `value`, two-way bindable through `[(value)]`.                        |
-| `compact`  | `boolean`               | `false`     | Narrow cards with the title in mono, for "4 GB" or "90 Tage". Boolean attribute. |
-| `disabled` | `boolean`               | `false`     | Locks every card. Independent of the form's disabled state. Boolean attribute.   |
+| Input             | Type                    | Default     | Description                                                                      |
+| ----------------- | ----------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `legend`          | `string`                | `''`        | The question or term above the cards, rendered as the `<legend>`.                |
+| `hint`            | `string`                | `''`        | Addition after the legend, in a `<small>`. Empty renders nothing.                |
+| `options`         | `readonly ZOption<T>[]` | `[]`        | The cards in display order, at most six. Tracked by `value`, which is unique.    |
+| `value`           | `T`                     | `undefined` | The chosen `value`, two-way bindable through `[(value)]`.                        |
+| `compact`         | `boolean`               | `false`     | Narrow cards with the title in mono, for "4 GB" or "90 Tage". Boolean attribute. |
+| `disabled`        | `boolean`               | `false`     | Locks every card. Independent of the form's disabled state. Boolean attribute.   |
+| `required`        | `boolean`               | `false`     | Native `required` on every radio. Set by `[formField]`. Boolean attribute.       |
+| `invalid`         | `boolean`               | `false`     | `aria-invalid` on every radio and a `danger` frame, while `touched` holds too.   |
+| `touched`         | `boolean`               | `true`      | Gates `invalid`. Set by `[formField]`; outside Signal Forms it stays `true`.     |
+| `ariaDescribedby` | `string`                | `''`        | `id`s of the group's error or hint sentence, added to every radio's describedby. |
 
 | Output        | Payload | Fires when                                        |
 | ------------- | ------- | ------------------------------------------------- |
@@ -50,8 +54,9 @@ says why.
 
 No content projection. Forms: implements `ControlValueAccessor`, so `ngModel` and `formControl`
 work alongside `[(value)]`, and it has the shape of a Signal Forms `FormValueControl<T>`, so
-`[formField]` works. The group as a whole is locked through `disabled` or from the form side, a
-single card through `disabled` on its option. See [Forms](../forms.md).
+`[formField]` works and feeds `disabled`, `required`, `invalid` and `touched` from the field state.
+The group as a whole is locked through `disabled` or from the form side, a single card through
+`disabled` on its option. See [Forms](../forms.md).
 
 ## Examples
 
@@ -106,6 +111,35 @@ In a reactive form, and locked through a control that is disabled. Signal Forms 
 <z-option-group legend="Bezahlmethode" [options]="methoden" [formControl]="gesperrt" />
 ```
 
+A required choice without a preselection, with the error sentence under the group. With Signal
+Forms the `required()` rule sets `required`, `invalid` and `touched`; the sentence is the first
+error once the field is touched:
+
+```html
+<z-option-group
+  legend="Bezahlmethode"
+  [options]="methoden"
+  [formField]="formular.bezahlung"
+  ariaDescribedby="bezahlung-fehler"
+/>
+@if (fehler(formular.bezahlung()); as satz) {
+  <span class="z-field__error" id="bezahlung-fehler" role="alert">{{ satz }}</span>
+}
+```
+
+With a reactive form nothing sets `invalid` for you; bind it from the control:
+
+```html
+<z-option-group
+  legend="Bezahlmethode"
+  [options]="methoden"
+  [formControl]="bezahlung"
+  required
+  [invalid]="bezahlung.touched && bezahlung.invalid"
+  ariaDescribedby="bezahlung-fehler"
+/>
+```
+
 ## States
 
 | State    | How it looks                                                         | How to trigger it                     |
@@ -115,9 +149,12 @@ In a reactive form, and locked through a control that is disabled. Signal Forms 
 | Focus    | 2px ring in `focus` with 2px offset on the card                      | Tab into the group                    |
 | Selected | border and 1px inner outline in `accent-text`, fill `surface-raised` | click, arrow keys, or `[(value)]`     |
 | Disabled | 45 percent opacity, `cursor: not-allowed`, the reason in the card    | `disabled` on the option, or the form |
+| Invalid  | unchecked cards framed in `danger`, the checked card keeps its frame | `invalid` while `touched` holds       |
 
-There is no loading or error state; the price of a card is a string the caller controls. An empty
-`options` array renders an empty fieldset with its legend.
+The error sentence is the caller's: a `span.z-field__error` with an `id` under the group, tied in
+through `ariaDescribedby`, so the error never stands only in the colour. There is no loading state;
+the price of a card is a string the caller controls. An empty `options` array renders an empty
+fieldset with its legend.
 
 ## Accessibility
 
@@ -129,6 +166,10 @@ There is no loading or error state; the price of a card is a string the caller c
   transparent.
 - A locked card shows its reason in the card and points at it with `aria-describedby`, so the
   reason is never only a colour.
+- `required` sits on every radio, so each one is announced as required, and `aria-invalid="true"`
+  is written onto every radio once the group is invalid and touched. The `id`s from
+  `ariaDescribedby` follow the card's own sentence in each radio's `aria-describedby`, so the error
+  is read whichever card takes the focus.
 - The browser checks a radio before the caller is asked. If the caller refuses the new value, the
   group writes the model back into every radio, so the selection on screen is always the selection
   in the model. That guarantee holds where the caller owns the value: `[(value)]`, `formControl`,
@@ -159,8 +200,8 @@ least 40px tall on mobile.
 
 Tokens: `--border-control` and `--text-muted` for the frame, `--accent-text` (in the Minecraft
 subtheme `--mc-accent`) for the chosen card, `--surface` and `--surface-raised` for the fills,
-`--focus` for the ring, `--radius-md`, `--space-2` to `--space-4`, `--font-mono` for price and
-compact title. 176px, 104px and the 2px gap are literal values from the reference stylesheet.
+`--focus` for the ring, `--danger` for the frame of an invalid group, `--radius-md`, `--space-2`
+to `--space-4`, `--font-mono` for price and compact title. 176px, 104px and the 2px gap are literal values from the reference stylesheet.
 
 ## Deviations from the reference
 
@@ -168,6 +209,10 @@ compact title. 176px, 104px and the 2px gap are literal values from the referenc
   its content, because click targets are at least 40px tall on mobile.
 - Addition to the reference: a group that carries badges gives its legend `--space-3` of room, so
   the badge, which sits `space-3` above its card, does not cover the legend hint at narrow widths.
+- Addition to the reference: an invalid group frames its unchecked cards in `--danger`, as
+  `input[zInput]` does with `aria-invalid="true"`, because `15-zustaende.md` asks every control for
+  a designed error state. Addition to the API table: `required`, `invalid`, `touched` and
+  `ariaDescribedby`, with the meaning they have on `z-checkbox`.
 - Addition to the API table: a `disabled` input, for the same reason `z-combobox` and
   `z-input-action` have one: `15-zustaende.md` asks every control for a designed disabled state, and
   forms are not the only caller.

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { form, FormField } from '@angular/forms/signals';
+import { form, FormField, required } from '@angular/forms/signals';
 import { ZOption, ZOptionGroup } from './option-group';
 
 const STUFEN: readonly ZOption[] = [
@@ -105,6 +105,52 @@ class ZahlenHost {
     { value: 8, title: '8 GB' },
   ];
   readonly ram = signal(4);
+}
+
+const METHODEN: readonly ZOption[] = [
+  { value: 'sepa', title: 'SEPA-Lastschrift' },
+  { value: 'paypal', title: 'PayPal', description: 'Weiterleitung zu PayPal' },
+  { value: 'rechnung', title: 'Rechnung' },
+];
+
+@Component({
+  imports: [ZOptionGroup],
+  template: `<z-option-group
+    legend="Bezahlmethode"
+    [options]="methoden"
+    [(value)]="methode"
+    [required]="pflicht()"
+    [invalid]="fehlerhaft()"
+    [touched]="beruehrt()"
+    [ariaDescribedby]="beschreibung()"
+  />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PflichtHost {
+  readonly methoden = METHODEN;
+  readonly methode = signal('');
+  readonly pflicht = signal(false);
+  readonly fehlerhaft = signal(false);
+  readonly beruehrt = signal(true);
+  readonly beschreibung = signal('');
+}
+
+@Component({
+  imports: [ZOptionGroup, FormField],
+  template: `<z-option-group
+    legend="Bezahlmethode"
+    [options]="methoden"
+    [formField]="formular.bezahlung"
+    ariaDescribedby="bezahlung-fehler"
+  />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class SignalFormsPflichtHost {
+  readonly methoden = METHODEN;
+  readonly modell = signal({ bezahlung: '' });
+  readonly formular = form(this.modell, (pfad) => {
+    required(pfad.bezahlung, { message: 'Wähle eine Bezahlmethode, um fortzufahren.' });
+  });
 }
 
 function radios(fixture: { nativeElement: HTMLElement }): HTMLInputElement[] {
@@ -301,5 +347,102 @@ describe('ZOptionGroup', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.modell().ram).toBe('6');
+  });
+});
+
+describe('ZOptionGroup required, invalid and ariaDescribedby', () => {
+  function erzeuge() {
+    const fixture = TestBed.createComponent(PflichtHost);
+    fixture.detectChanges();
+    return { fixture, host: fixture.componentInstance, alle: radios(fixture) };
+  }
+
+  it('writes nothing extra by default', () => {
+    const { alle } = erzeuge();
+
+    for (const radio of alle) {
+      expect(radio.required).toBe(false);
+      expect(radio.hasAttribute('aria-invalid')).toBe(false);
+    }
+    expect(alle[0].hasAttribute('aria-describedby')).toBe(false);
+    expect(alle[1].getAttribute('aria-describedby')).toMatch(/^z-options-\d+-1$/);
+  });
+
+  it('marks every radio as required', async () => {
+    const { fixture, host, alle } = erzeuge();
+
+    host.pflicht.set(true);
+    await fixture.whenStable();
+
+    expect(alle.every((radio) => radio.required)).toBe(true);
+    expect(alle[0].matches(':invalid')).toBe(true);
+  });
+
+  it('writes aria-invalid on every radio while invalid, without Signal Forms touched defaults to true', async () => {
+    const { fixture, host, alle } = erzeuge();
+
+    host.fehlerhaft.set(true);
+    await fixture.whenStable();
+
+    expect(alle.every((radio) => radio.getAttribute('aria-invalid') === 'true')).toBe(true);
+
+    host.beruehrt.set(false);
+    await fixture.whenStable();
+
+    expect(alle.some((radio) => radio.hasAttribute('aria-invalid'))).toBe(false);
+  });
+
+  it('adds ariaDescribedby after the sentence of the card', async () => {
+    const { fixture, host, alle } = erzeuge();
+
+    host.beschreibung.set('bezahlung-fehler bezahlung-hinweis');
+    await fixture.whenStable();
+
+    expect(alle[0].getAttribute('aria-describedby')).toBe('bezahlung-fehler bezahlung-hinweis');
+    expect(alle[1].getAttribute('aria-describedby')).toMatch(
+      /^z-options-\d+-1 bezahlung-fehler bezahlung-hinweis$/,
+    );
+  });
+});
+
+describe('ZOptionGroup required with Signal Forms', () => {
+  function erzeuge() {
+    const fixture = TestBed.createComponent(SignalFormsPflichtHost);
+    fixture.detectChanges();
+    return { fixture, host: fixture.componentInstance, alle: radios(fixture) };
+  }
+
+  it('takes required from the schema onto every radio and leaves every card unchecked', () => {
+    const { alle } = erzeuge();
+
+    expect(alle.every((radio) => radio.required)).toBe(true);
+    expect(alle.some((radio) => radio.checked)).toBe(false);
+  });
+
+  it('sets aria-invalid only once the invalid field is touched, and clears it after a choice', async () => {
+    const { fixture, host, alle } = erzeuge();
+
+    expect(host.formular.bezahlung().invalid()).toBe(true);
+    expect(alle.some((radio) => radio.hasAttribute('aria-invalid'))).toBe(false);
+
+    alle[0].dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(host.formular.bezahlung().touched()).toBe(true);
+    expect(alle.every((radio) => radio.getAttribute('aria-invalid') === 'true')).toBe(true);
+
+    alle[2].checked = true;
+    alle[2].dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(host.modell().bezahlung).toBe('rechnung');
+    expect(alle.some((radio) => radio.hasAttribute('aria-invalid'))).toBe(false);
+  });
+
+  it('puts ariaDescribedby onto every radio', () => {
+    const { alle } = erzeuge();
+
+    expect(alle[0].getAttribute('aria-describedby')).toBe('bezahlung-fehler');
+    expect(alle[1].getAttribute('aria-describedby')).toMatch(/^z-options-\d+-1 bezahlung-fehler$/);
   });
 });
