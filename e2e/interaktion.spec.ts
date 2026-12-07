@@ -673,6 +673,25 @@ test.describe('Windows forced colors', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     expect(await aktiv.evaluate(linie)).toBe('2px');
   });
+
+  test('meter fills keep one forced colour in every state, warning and danger included', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await seite(page, 'daten');
+    const farben = (selektor: string) =>
+      page
+        .locator(selektor)
+        .evaluateAll((els) =>
+          els.map((el) => getComputedStyle(el.querySelector('.z-meter__fill')!).backgroundColor),
+        );
+    const normal = await farben('.z-meter:not(.z-meter--warning):not(.z-meter--danger)');
+    const warnung = await farben('.z-meter--warning');
+    const gefahr = await farben('.z-meter--danger');
+    expect(warnung.length).toBeGreaterThan(0);
+    expect(gefahr.length).toBeGreaterThan(0);
+    expect(new Set([...normal, ...warnung, ...gefahr]).size).toBe(1);
+  });
 });
 
 test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {

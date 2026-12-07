@@ -470,7 +470,7 @@ describe('ZToastOutlet', () => {
       const ausloeser = document.createElement('button');
       ausloeser.setAttribute('data-test-ausloeser', '');
       document.body.appendChild(ausloeser);
-      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: () => {} }));
+      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: vi.fn() }));
       ausloeser.focus();
       const aktion = toasts()[0].querySelector('.z-toast__action') as HTMLElement;
       aktion.focus();

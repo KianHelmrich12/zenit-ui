@@ -144,5 +144,7 @@
    replaces the tokens anyway, and nothing here applies outside it. */
 @media (forced-colors: active) {
   .z-meter { outline: 1px solid CanvasText; }
-  .z-meter__fill { forced-color-adjust: none; background: CanvasText; }
+  .z-meter__fill,
+  .z-meter--warning .z-meter__fill,
+  .z-meter--danger .z-meter__fill { forced-color-adjust: none; background: CanvasText; }
 }

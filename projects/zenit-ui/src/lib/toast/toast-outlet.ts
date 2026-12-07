@@ -248,8 +248,9 @@ export class ZToastOutlet {
   /**
    * Moves the focus out of a toast that is about to close, while the toast
    * and its neighbours are still in the dom. Only when the focus is inside that
-   * toast and the click did not come from a pointer (`detail` 0 for Enter,
-   * Space and assistive technology).
+   * toast and the click has `detail` 0, as Enter and Space give. A touch tap
+   * and some screen reader activations report `detail` 1 and are treated like
+   * a mouse click.
    */
   private fokusWeitergeben(event: Event): void {
     if (event instanceof MouseEvent && event.detail > 0) {
