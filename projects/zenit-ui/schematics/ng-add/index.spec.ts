@@ -805,6 +805,50 @@ describe('ng-add, install without the zenit-ui alias', () => {
   });
 });
 
+describe('ng-add, package listed in the other dependency section', () => {
+  function edited(
+    tree: UnitTestTree,
+    edit: (manifest: Record<string, Record<string, string>>) => void,
+  ) {
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+    edit(manifest);
+    tree.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+  }
+
+  it('leaves a font package in dependencies where it is', async () => {
+    const base = await workspaceWith();
+    edited(base, (manifest) => {
+      manifest['dependencies']['@fontsource/inter'] = '^5.0.0';
+    });
+    const { tree } = await run({}, base);
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+
+    expect(manifest.dependencies['@fontsource/inter']).toBe('^5.0.0');
+    expect(manifest.devDependencies['@fontsource/inter']).toBeUndefined();
+    expect(manifest.devDependencies['@fontsource/space-grotesk']).toBeTruthy();
+
+    const before = snapshot(tree);
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(snapshot(again)).toEqual(before);
+  });
+
+  it('leaves @angular/cdk in devDependencies where it is', async () => {
+    const base = await workspaceWith();
+    edited(base, (manifest) => {
+      manifest['devDependencies']['@angular/cdk'] = '~22.0.1';
+    });
+    const { tree } = await run({}, base);
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+
+    expect(manifest.devDependencies['@angular/cdk']).toBe('~22.0.1');
+    expect(manifest.dependencies['@angular/cdk']).toBeUndefined();
+
+    const before = snapshot(tree);
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(snapshot(again)).toEqual(before);
+  });
+});
+
 describe('ng-add, project selection (finding 6)', () => {
   it('refuses a library instead of writing styles into ng-packagr options', async () => {
     const base = await angular.runSchematic('library', { name: 'lib' }, await workspaceWith());

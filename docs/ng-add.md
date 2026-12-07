@@ -89,10 +89,13 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
 
 3. **`@angular/cdk`** – added to `dependencies` with the range of the installed
    Angular major (`^22.0.0` for Angular 22) when it is missing, followed by a
-   `NodePackageInstallTask`. An existing entry is left alone.
+   `NodePackageInstallTask`. An existing entry is left alone, in whichever of
+   `dependencies`, `devDependencies`, `peerDependencies` or
+   `optionalDependencies` it stands, with its range unchanged.
 
 4. **Fonts** – `material-icons`, `@fontsource/inter`, `@fontsource/space-grotesk`
-   and `@fontsource/jetbrains-mono` land in `devDependencies`, and their
+   and `@fontsource/jetbrains-mono` land in `devDependencies` unless they are
+   already listed in any dependency section, where they are left alone, and their
    `@import` rules are prepended to the project's global stylesheet: the first
    `styles` entry of the build target that is a `.css`, `.scss` or `.less` file
    inside the project. Entries under `node_modules` (such as

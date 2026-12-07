@@ -118,13 +118,7 @@ export function ngAdd(options: Schema): Rule {
     return chain([
       styleRule(name, themes, report),
       indexHtmlRule(project, themes, report),
-      keepingCrlf(
-        '/package.json',
-        addDependency('@angular/cdk', cdkRange(tree), {
-          type: DependencyType.Default,
-          existing: ExistingBehavior.Skip,
-        }),
-      ),
+      addMissingDependency('@angular/cdk', cdkRange(tree), DependencyType.Default),
       options.fonts === false ? noop : fontRule(project, report),
       options.toastOutlet === false ? noop : toastOutletRule(name, report),
       themes ? chain([inlineCriticalRule(name, report), themeProviderRule(name, report)]) : noop,
@@ -165,6 +159,41 @@ function assertAliasedInstall(tree: Tree): void {
 
 /** A rule that changes nothing. */
 const noop: Rule = (tree) => tree;
+
+/** Every section of `package.json` that already counts as "the package is there". */
+const DEPENDENCY_SECTIONS = [
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+] as const;
+
+/**
+ * Adds `name` to the `type` section of `/package.json` unless it is already
+ * listed in any dependency section. `ExistingBehavior.Skip` of the devkit only
+ * looks at the target section, so a package the workspace keeps in the other
+ * one would end up twice, with two ranges and an extra install.
+ */
+function addMissingDependency(name: string, range: string, type: DependencyType): Rule {
+  return (tree) => {
+    if (tree.exists('/package.json')) {
+      const manifest = tree.readJson('/package.json') as Record<string, unknown>;
+      const listed = DEPENDENCY_SECTIONS.some((section) => {
+        const entries = manifest[section];
+
+        return typeof entries === 'object' && entries !== null && name in entries;
+      });
+      if (listed) {
+        return noop;
+      }
+    }
+
+    return keepingCrlf(
+      '/package.json',
+      addDependency(name, range, { type, existing: ExistingBehavior.Skip }),
+    );
+  };
+}
 
 const LONE_LF = /(^|[^\r])\n/;
 
@@ -418,11 +447,11 @@ function cdkRange(tree: Tree): string {
 /** Adds the four font packages and writes their imports at the top of the global stylesheet. */
 function fontRule(project: ProjectDefinition, report: Report): Rule {
   const dependencies = Object.entries(FONT_PACKAGES).map(([name, version]) =>
-    addDependency(name, version, { type: DependencyType.Dev, existing: ExistingBehavior.Skip }),
+    addMissingDependency(name, version, DependencyType.Dev),
   );
 
   return chain([
-    keepingCrlf('/package.json', chain(dependencies)),
+    ...dependencies,
     (tree) => {
       const path = globalStylesheet(tree, project);
       if (!path) {
