@@ -36,7 +36,7 @@ npm run test:ci        # library tests with JUnit, coverage and its thresholds, 
 npm run check:docs     # selectors, inputs and imports in docs/ and the package README exist in the library
 npm run check:links    # relative links in every tracked *.md resolve, docs/components/README.md lists every guide
 npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
-npm run test:tools     # unit tests of the scripts in tools/
+npm run test:tools     # unit tests of the scripts in tools/, plus tools/motion.spec.mjs (motion rules)
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
