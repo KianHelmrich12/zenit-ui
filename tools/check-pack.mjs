@@ -8,7 +8,7 @@
  *   node tools/check-pack.mjs --pack <file.tgz>…  both
  *
  * Without a file (`npm run check:pack`, part of `npm run check`) it runs
- * `npm pack ./dist/zenit-ui` into a fresh temporary folder, checks exactly the
+ * `npm pack` of dist/zenit-ui into a fresh temporary folder, checks exactly the
  * file npm reports and removes the folder again, so a stale tarball from an
  * earlier version in `pack/` is never the one checked.
  *
@@ -272,7 +272,27 @@ export function checkAll(files, check) {
   return files.filter((file) => check(file).length > 0);
 }
 
-/** `npm pack ./dist/zenit-ui` into a fresh temporary folder; returns the tarball and the folder. */
+/**
+ * Runs npm without a shell. Under `npm run`, npm_execpath names npm's own
+ * JavaScript entry, which node starts directly on every platform, so paths
+ * with spaces stay one argument and Node 24 prints no DEP0190 warning. Called
+ * outside npm, it falls back to `npm`, which needs a shell only on Windows
+ * (npm.cmd); there every argument is quoted.
+ */
+function npm(args) {
+  const options = { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] };
+  const cli = process.env.npm_execpath;
+  if (cli && /\.c?js$/.test(cli)) {
+    return spawnSync(process.execPath, [cli, ...args], options);
+  }
+  if (process.platform === 'win32') {
+    const quoted = args.map((a) => `"${a.replace(/"/g, '\\"')}"`).join(' ');
+    return spawnSync(`npm ${quoted}`, { ...options, shell: true });
+  }
+  return spawnSync('npm', args, options);
+}
+
+/** `npm pack` of dist/zenit-ui into a fresh temporary folder; returns the tarball and the folder. */
 function packDist() {
   const dist = resolve(ROOT, 'dist/zenit-ui');
   if (!existsSync(resolve(dist, 'package.json'))) {
@@ -280,13 +300,7 @@ function packDist() {
     process.exit(2);
   }
   const dir = mkdtempSync(join(tmpdir(), 'zenit-ui-pack-'));
-  // npm is a .cmd on Windows, which only a shell starts; the paths carry no user input.
-  const run = spawnSync('npm', ['pack', dist, '--pack-destination', dir, '--json'], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
+  const run = npm(['pack', dist, '--pack-destination', dir, '--json']);
   if (run.status !== 0) {
     rmSync(dir, { recursive: true, force: true });
     console.error(`check-pack: npm pack failed with exit code ${run.status}`);
@@ -298,6 +312,10 @@ function packDist() {
 
 /** Problems of one tarball on disk, printed as they are found. */
 function checkFile(file) {
+  if (!existsSync(file)) {
+    console.error(`${file}: no such file (did a pack/*.tgz pattern match nothing?)`);
+    return [`${file} is missing`];
+  }
   const packed = readFileSync(file);
   const files = entries(gunzipSync(packed));
   const { problems, unpacked } = packProblems({
