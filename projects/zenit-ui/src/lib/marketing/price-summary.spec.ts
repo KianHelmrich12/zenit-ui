@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ZPriceLine, ZPriceSummary, ZPriceTotal } from './price-summary';
@@ -201,6 +202,57 @@ describe('ZPriceSummary: Zustände', () => {
     rendere();
 
     expect(host.nochmal()).toBe(1);
+  });
+
+  // The alert is no live region and the price keeps its last amount, so the
+  // failure has to be announced, or it passes unheard.
+  it('announces a new error with the status word, assertively', () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const { host, rendere } = baue();
+
+    expect(ansage).not.toHaveBeenCalled();
+
+    host.fehler.set('Der Preis konnte nicht berechnet werden. Versuche es erneut.');
+    rendere();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith(
+      'Fehler: Der Preis konnte nicht berechnet werden. Versuche es erneut.',
+      'assertive',
+    );
+
+    host.fehler.set('Der Preisdienst antwortet nicht. Versuche es in einer Minute erneut.');
+    rendere();
+
+    expect(ansage).toHaveBeenLastCalledWith(
+      'Fehler: Der Preisdienst antwortet nicht. Versuche es in einer Minute erneut.',
+      'assertive',
+    );
+    expect(ansage).toHaveBeenCalledTimes(2);
+  });
+
+  it('announces nothing for an unchanged or a cleared error', () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const { host, rendere } = baue();
+    host.fehler.set('Fehlgeschlagen.');
+    rendere();
+    ansage.mockClear();
+
+    host.laedt.set(true);
+    rendere();
+    host.fehler.set('');
+    rendere();
+
+    expect(ansage).not.toHaveBeenCalled();
+  });
+
+  it('does not announce an error that is set on the first render', () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = TestBed.createComponent(ZustandsHost);
+    fixture.componentInstance.fehler.set('Fehlgeschlagen.');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('z-alert')).not.toBeNull();
+    expect(ansage).not.toHaveBeenCalled();
   });
 
   it('takes an own caption for the retry button', () => {
