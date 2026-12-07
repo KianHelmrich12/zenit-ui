@@ -21,14 +21,15 @@ import { ZConsole, ZConsoleLine, ZConsoleLevel } from 'zenit-ui';
 
 Selector: `z-console`
 
-| Input         | Type             | Default       | Description                                                                                                                |
-| ------------- | ---------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `lines`       | `ZConsoleLine[]` | `[]`          | The log lines in display order, oldest first. The component keeps no buffer: the caller owns the list and caps its length. |
-| `disabled`    | `boolean`        | `false`       | Disables the input, for instance while the server is stopped. The log stays readable and scrollable.                       |
-| `placeholder` | `string`         | `''`          | Placeholder of the input. A placeholder is not a label.                                                                    |
-| `logLabel`    | `string`         | `'Serverlog'` | `aria-label` of the log region. German default, overridable.                                                               |
-| `inputLabel`  | `string`         | `'Befehl'`    | `aria-label` of the input. German default, overridable.                                                                    |
-| `endLabel`    | `string`         | `'Zum Ende'`  | Caption of the button that jumps back to the end of the log.                                                               |
+| Input         | Type             | Default       | Description                                                                                                                                                                        |
+| ------------- | ---------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lines`       | `ZConsoleLine[]` | `[]`          | The log lines in display order, oldest first. The component keeps no buffer: the caller owns the list and caps its length.                                                         |
+| `disabled`    | `boolean`        | `false`       | Disables the input, for instance while the server is stopped. The log stays readable and scrollable.                                                                               |
+| `placeholder` | `string`         | `''`          | Placeholder of the input. A placeholder is not a label.                                                                                                                            |
+| `logLabel`    | `string`         | `'Serverlog'` | `aria-label` of the log region. German default, overridable.                                                                                                                       |
+| `inputLabel`  | `string`         | `'Befehl'`    | `aria-label` of the input. German default, overridable.                                                                                                                            |
+| `endLabel`    | `string`         | `'Zum Ende'`  | Caption of the button that jumps back to the end of the log.                                                                                                                       |
+| `announce`    | `boolean`        | `false`       | Reads every new line out by switching the `aria-live` of the log from `off` to `polite`. Only for a console that stays quiet, such as a step-by-step installer. Boolean attribute. |
 
 | Output    | Payload  | Fires when                                                                              |
 | --------- | -------- | --------------------------------------------------------------------------------------- |
@@ -122,6 +123,9 @@ everything else in `text-muted`.
 
 - The `<pre>` is a tab stop with an `aria-label` from `logLabel`, so the log can be scrolled by
   keyboard alone.
+- The log is `role="log"` with `aria-live="off"`: a game server writes several lines per second,
+  and announcing each would bury everything else on the page. `announce` switches it to `polite`
+  for a console that stays quiet.
 - The input is labelled by `inputLabel`; the placeholder is never the label.
 - Enter emits `command`. Arrow Up and Arrow Down walk the commands of this session and suppress the
   browser's caret movement. Text typed but not sent is kept as a draft: Arrow Down past the newest

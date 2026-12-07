@@ -24,11 +24,12 @@ import { ZInput, ZInputGroup } from 'zenit-ui';
 
 ### `input[zInput]`, `textarea[zInput]`
 
-| Input     | Type           | Default | Description                                                                    |
-| --------- | -------------- | ------- | ------------------------------------------------------------------------------ |
-| `size`    | `'sm' \| 'md'` | `'md'`  | `md` for forms, `sm` for toolbars and filter rows. Adds `z-input--sm`.         |
-| `mono`    | `boolean`      | `false` | Monospace face with tabular figures. Boolean attribute.                        |
-| `invalid` | `boolean`      | `false` | Sets `aria-invalid="true"` and with it the `danger` border. Boolean attribute. |
+| Input     | Type           | Default | Description                                                                                                                                                           |
+| --------- | -------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`    | `'sm' \| 'md'` | `'md'`  | `md` for forms, `sm` for toolbars and filter rows. Adds `z-input--sm`.                                                                                                |
+| `mono`    | `boolean`      | `false` | Monospace face with tabular figures. Boolean attribute.                                                                                                               |
+| `invalid` | `boolean`      | `false` | Sets `aria-invalid="true"` and with it the `danger` border, while `touched` holds too. Boolean attribute.                                                             |
+| `touched` | `boolean`      | `true`  | Gates `invalid`, so an empty required field does not start out with a `danger` border. Set by `[formField]`; outside Signal Forms it stays `true`. Boolean attribute. |
 
 No outputs. The element stays native, so `value`, `placeholder`, `readonly`, `disabled`, `ngModel`
 and `formControl` all work as usual.
@@ -94,13 +95,13 @@ The search box through the input group:
 `invalid` and the 45 percent of `disabled`. What the browser adds on top is its own: the calendar
 and clock popups, the spin buttons of a number field and the clear button of a search field.
 
-| `type`                                 | Verdict            | What the browser adds                                            |
-| -------------------------------------- | ------------------ | ---------------------------------------------------------------- |
-| `text`, `email`, `url`, `password`      | use freely         | nothing                                                          |
-| `search`                                | use freely         | a clear button, drawn under the pointer only                     |
-| `number`                                | use with `mono`    | spin buttons, drawn under the pointer only                       |
-| `date`, `time`, `datetime-local`, `month` | use freely       | the segmented editor, the indicator and the platform's own picker |
-| `file`                                  | not covered        | a button with a label the browser writes, in English on an English browser |
+| `type`                                    | Verdict         | What the browser adds                                                      |
+| ----------------------------------------- | --------------- | -------------------------------------------------------------------------- |
+| `text`, `email`, `url`, `password`        | use freely      | nothing                                                                    |
+| `search`                                  | use freely      | a clear button, drawn under the pointer only                               |
+| `number`                                  | use with `mono` | spin buttons, drawn under the pointer only                                 |
+| `date`, `time`, `datetime-local`, `month` | use freely      | the segmented editor, the indicator and the platform's own picker          |
+| `file`                                    | not covered     | a button with a label the browser writes, in English on an English browser |
 
 `file` is deliberately outside the design system: the button is drawn and labelled by the browser,
 which breaks both the German copy and the token colours. Build an upload as a `button[zBtn]` next to

@@ -14,6 +14,18 @@
  *     row in EXTRAS (config keys and methods of services). Every backticked
  *     token that looks like a selector has to be a selector of the library.
  *
+ * The same for the "## API" sections of the guides in docs/components/,
+ * read by tools/guide-api.mjs:
+ *
+ * (d) Every selector of a public class has to be named in a `### ` heading or
+ *     a `Selector:` line of some API section.
+ * (e) Every input, model and output of the class has to be a backticked name
+ *     in the first column of a table in a block that names one of its
+ *     selectors.
+ * (f) Every name in the first column of an Input, Output or Model table has to
+ *     be a member of a class of its block (`xChange` of a model `x` counts).
+ *     Field, Option, Method and Slot tables are free.
+ *
  * Classes the public API does not export (ZConfirmDialog, ZTooltipPanel) need
  * no row, and a `selector:` inside a doc comment (the `app-theme-switch`
  * example of ZTheme) is no selector.
@@ -24,11 +36,18 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  istMitgliedsTabelle,
+  leseGuideApi,
+  mitgliedsName,
+  siehtAusWieSelektor,
+} from './guide-api.mjs';
 
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(WURZEL, 'projects/zenit-ui/src/lib');
 const PUBLIC_API = join(WURZEL, 'projects/zenit-ui/src/public-api.ts');
 const README = join(WURZEL, 'projects/zenit-ui/README.md');
+const GUIDES = join(WURZEL, 'docs/components');
 
 /**
  * Backticked names per row (first cell) that are no input of a component in
@@ -211,16 +230,6 @@ function leseTabelle() {
   return raus;
 }
 
-/** `name`, `name: type`, `[(name)]` and `(name)` give `name`; anything else null. */
-function mitgliedsName(token) {
-  const m = token.match(/^(?:\[\(|\()?([a-z][A-Za-z0-9]*)(?:\)\]|\))?(?:\s*:.*)?$/s);
-  return m ? m[1] : null;
-}
-
-function siehtAusWieSelektor(token) {
-  return /^z-[a-z-]+$/.test(token) || /^[a-z]*\[z[A-Z]\w*\]$/.test(token);
-}
-
 /* ------------------------------------------------------------------- check */
 
 const { selektoren, mitglieder } = leseBibliothek();
@@ -302,8 +311,63 @@ for (const name of Object.keys(EXTRAS)) {
   }
 }
 
+/* ------------------------------------------------------------------ guides */
+
+const bloecke = readdirSync(GUIDES)
+  .filter((f) => f.endsWith('.md') && f !== 'README.md')
+  .sort()
+  .flatMap((datei) =>
+    leseGuideApi(readFileSync(join(GUIDES, datei), 'utf8')).map((b) => ({ ...b, datei })),
+  );
+const ort = (b) => `docs/components/${b.datei}, "${b.titel}"`;
+
+let geprueftGuides = 0;
+for (const klasse of oeffentlich) {
+  const eigene = selektoren.get(klasse);
+  const treffer = bloecke.filter((b) => eigene.some((s) => b.selektoren.includes(s)));
+  geprueftGuides++;
+  if (treffer.length === 0) {
+    probleme.push(
+      `${klasse}: \`${eigene.join('`, `')}\` has no "### " heading or "Selector:" line in the "## API" of any guide`,
+    );
+    continue;
+  }
+  const genannt = new Set(
+    treffer.flatMap((b) => b.tabellen.flatMap((t) => t.namen.map(mitgliedsName).filter(Boolean))),
+  );
+  for (const name of mitglieder.get(klasse)) {
+    geprueftGuides++;
+    if (!genannt.has(name)) {
+      probleme.push(`${klasse}: \`${name}\` is in no API table of ${ort(treffer[0])}`);
+    }
+  }
+}
+
+for (const block of bloecke) {
+  const klassen = oeffentlich.filter((k) =>
+    selektoren.get(k).some((s) => block.selektoren.includes(s)),
+  );
+  const erlaubt = new Set(klassen.flatMap((k) => [...mitglieder.get(k)]));
+  for (const tabelle of block.tabellen.filter((t) => istMitgliedsTabelle(t.kopf))) {
+    for (const token of tabelle.namen) {
+      const name = mitgliedsName(token);
+      geprueftGuides++;
+      if (
+        name &&
+        (erlaubt.has(name) ||
+          (name.endsWith('Change') && erlaubt.has(name.slice(0, -'Change'.length))))
+      ) {
+        continue;
+      }
+      probleme.push(
+        `${ort(block)}: \`${token}\` in the ${tabelle.kopf} table is no input, model or output of ${klassen.join(', ') || 'a selector of this block'}`,
+      );
+    }
+  }
+}
+
 if (probleme.length > 0) {
-  console.error(`README API table: ${probleme.length} problem(s)\n`);
+  console.error(`API tables: ${probleme.length} problem(s)\n`);
   for (const p of probleme) {
     console.error(`  ${p}`);
   }
@@ -311,4 +375,7 @@ if (probleme.length > 0) {
 }
 console.log(
   `README API table: ${zeilen.length} rows, ${oeffentlich.length} public classes, ${geprueft} names checked, all in sync.`,
+);
+console.log(
+  `Guide API tables: ${bloecke.length} blocks in docs/components, ${geprueftGuides} names checked, all in sync.`,
 );

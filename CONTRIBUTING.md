@@ -13,7 +13,7 @@ npm run format         # Prettier over projects/**/*.{ts,css,html}
 npm run format:check   # the same as a check, part of npm run check
 npm run build:lib      # library into dist/zenit-ui plus the compiled schematics
 npm run check:order    # source scan: no load-time reference to a class declared further down, no import cycles
-npm run check:readme   # the Component API table of the package README against every public selector, input and output
+npm run check:readme   # the Component API table of the package README and the API tables of docs/components against every public selector, input and output
 npm run check:bundle   # the built bundle loads in plain Node with the JIT compiler, run after build:lib
 npm run check:ssr      # both applications prerender in plain Node, run after build:lib
 npm run check:ssr beispiel-app # only that one
@@ -140,7 +140,7 @@ other two, so it stays as it is.
 3. Put the styles into the matching partial `projects/zenit-ui/src/styles/_<paket>.css`, taken verbatim from the section in `spec/components/bundle.css`. New partials are imported from `zenit-ui.css`.
 4. Add a section to the demo page `projects/ui-demo/src/app/pages/<paket>/` showing the block in every state from `spec/guidelines/15-zustaende.md`: idle, hover, focus, active, disabled, loading, error, empty, success.
 5. Write the unit test next to the source as `<name>.spec.ts` if the block holds state, a value or a calculation. The e2e suite picks up the new demo section automatically; run `npm run e2e:update` once to record its screenshots.
-6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs, and `npm run check:readme` fails until the row names the new selectors and every input, model and output.
+6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs, and `npm run check:readme` fails until the row and the guide's "## API" section name the new selectors and every input, model and output.
 
 ## Review checklist
 
