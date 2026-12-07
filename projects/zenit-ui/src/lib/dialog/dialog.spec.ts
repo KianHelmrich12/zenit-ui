@@ -253,6 +253,8 @@ describe('ZDialog', () => {
 
       tippe('Test');
       druecke({ isComposing: true });
+      // Older Safari versions send keyCode 229 with isComposing already false.
+      druecke({ keyCode: 229 });
 
       expect(ergebnisse).toEqual([]);
       expect(container()).not.toBeNull();

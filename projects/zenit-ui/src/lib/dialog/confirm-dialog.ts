@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { komponiert } from '../a11y/ime';
 import { ZButton } from '../button';
 import { ZField, ZInput } from '../field';
 import { naechsteId, ZDialogActions, ZDialogLayout } from './dialog-layout';
@@ -160,7 +161,7 @@ export class ZConfirmDialog {
    * does not match yet do nothing.
    */
   protected aufEnter(ereignis: Event): void {
-    if ((ereignis as KeyboardEvent).isComposing || this.gesperrt()) {
+    if (komponiert(ereignis) || this.gesperrt()) {
       return;
     }
     ereignis.preventDefault();

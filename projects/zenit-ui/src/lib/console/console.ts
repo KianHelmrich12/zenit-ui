@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { komponiert } from '../a11y/ime';
 import { ZButton } from '../button';
 import { injectZLabels } from '../labels';
 
@@ -305,14 +306,4 @@ export class ZConsole {
     this.zeiger = Math.min(Math.max(this.zeiger + richtung, 0), this.bisher.length);
     el.value = this.bisher[this.zeiger] ?? this.entwurf;
   }
-}
-
-/**
- * True while an input method is composing. Older Safari versions report the
- * Enter that commits a composition with `isComposing` already false but with
- * `keyCode` 229, so both are asked.
- */
-function komponiert(ereignis: Event): boolean {
-  const taste = ereignis as KeyboardEvent;
-  return taste.isComposing === true || taste.keyCode === 229;
 }

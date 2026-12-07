@@ -359,6 +359,49 @@ describe('ZCombobox', () => {
     expect(document.activeElement).toBe(feld(fixture));
   });
 
+  it('leaves every key to the input method while it composes', () => {
+    const fixture = TestBed.createComponent(ModellHost);
+    fixture.detectChanges();
+    const eingabe = feld(fixture);
+    eingabe.focus();
+    const komponiere = (key: string, init: KeyboardEventInit): KeyboardEvent => {
+      const ereignis = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      eingabe.dispatchEvent(ereignis);
+      fixture.detectChanges();
+      return ereignis;
+    };
+
+    // Closed, the arrow that moves through the candidates opens nothing.
+    expect(komponiere('ArrowDown', { keyCode: 40, isComposing: true }).defaultPrevented).toBe(
+      false,
+    );
+    expect(panel()).toBeNull();
+
+    oeffne(fixture);
+    const id = eingabe.getAttribute('aria-controls');
+    expect(eingabe.getAttribute('aria-activedescendant')).toBe(`${id}-1`);
+
+    // isComposing, and the keyCode 229 older Safari versions send instead.
+    for (const ereignis of [
+      komponiere('ArrowDown', { keyCode: 40, isComposing: true }),
+      komponiere('End', { keyCode: 229 }),
+      komponiere('Enter', { keyCode: 13, isComposing: true }),
+      komponiere('Enter', { keyCode: 229 }),
+      komponiere('Escape', { keyCode: 229 }),
+    ]) {
+      expect(ereignis.defaultPrevented).toBe(false);
+    }
+
+    expect(eingabe.getAttribute('aria-activedescendant')).toBe(`${id}-1`);
+    expect(panel()).not.toBeNull();
+    expect(fixture.componentInstance.version()).toBe('1.21.4');
+  });
+
   it('keeps the focus in the field wherever the pointer lands in the panel', () => {
     const fixture = TestBed.createComponent(ModellHost);
     fixture.detectChanges();
