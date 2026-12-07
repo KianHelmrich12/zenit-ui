@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Directive, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ZField } from '../field/field';
 import { ZInput } from '../field/input';
-import { ZTokenAttribut } from './host-attribute';
+import { leiheAttribut, ZTokenAttribut } from './host-attribute';
 
 @Component({
   imports: [ZField, ZInput],
@@ -14,6 +14,107 @@ import { ZTokenAttribut } from './host-attribute';
 class FeldHost {
   readonly hinweis = signal('Nur Buchstaben und Ziffern');
 }
+
+@Directive({ selector: '[zTestLeihe]' })
+class Leihe {
+  readonly wert = signal<string | null>(null);
+
+  constructor() {
+    leiheAttribut('role', () => this.wert());
+  }
+}
+
+@Component({
+  imports: [Leihe],
+  template: `<div zTestLeihe role="note"></div>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LeiheHost {
+  readonly leihe = viewChild.required(Leihe);
+}
+
+/** Lets the MutationObserver deliver the records queued so far. */
+const beobachterLaeuft = (): Promise<void> => new Promise((fertig) => setTimeout(fertig));
+
+describe('leiheAttribut', () => {
+  function erzeuge() {
+    const fixture = TestBed.createComponent(LeiheHost);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement.querySelector('div');
+    const setze = (wert: string | null): void => {
+      fixture.componentInstance.leihe().wert.set(wert);
+      fixture.detectChanges();
+    };
+    return { el, setze };
+  }
+
+  it('leaves the attribute alone while it never had a value', () => {
+    const { el, setze } = erzeuge();
+    setze(null);
+
+    expect(el.getAttribute('role')).toBe('note');
+  });
+
+  it('keeps the value to give back when the library value changes while borrowed', () => {
+    const { el, setze } = erzeuge();
+    setze('status');
+    setze('alert');
+
+    expect(el.getAttribute('role')).toBe('alert');
+
+    setze(null);
+
+    expect(el.getAttribute('role')).toBe('note');
+  });
+
+  it('ignores a caller writing the value that already stands', async () => {
+    const { el, setze } = erzeuge();
+    setze('status');
+    el.setAttribute('role', 'status');
+    await beobachterLaeuft();
+
+    expect(el.getAttribute('role')).toBe('status');
+
+    setze(null);
+
+    expect(el.getAttribute('role')).toBe('note');
+  });
+
+  it('re-asserts its value against a caller write and gives that write back later', async () => {
+    const { el, setze } = erzeuge();
+    setze('status');
+    el.setAttribute('role', 'region');
+    await beobachterLaeuft();
+
+    expect(el.getAttribute('role')).toBe('status');
+
+    setze(null);
+
+    expect(el.getAttribute('role')).toBe('region');
+  });
+
+  it('gives back a caller write that landed before the observer ran', () => {
+    const { el, setze } = erzeuge();
+    setze('status');
+    el.setAttribute('role', 'region');
+    setze(null);
+
+    expect(el.getAttribute('role')).toBe('region');
+  });
+
+  it('takes a caller write as its latest word when the library value changes first', () => {
+    const { el, setze } = erzeuge();
+    setze('status');
+    el.removeAttribute('role');
+    setze('alert');
+
+    expect(el.getAttribute('role')).toBe('alert');
+
+    setze(null);
+
+    expect(el.hasAttribute('role')).toBe(false);
+  });
+});
 
 describe('ZTokenAttribut', () => {
   it('writes its token without a MutationObserver, as on the server', () => {
@@ -52,5 +153,31 @@ describe('ZTokenAttribut', () => {
     erster.setze(null);
 
     expect(() => zweiter.setze('b')).not.toThrow();
+  });
+
+  it('removes an attribute that held only whitespace and its own token', () => {
+    const el = document.createElement('input');
+    el.setAttribute('aria-describedby', '  ');
+    const schreiber = new ZTokenAttribut(el, 'aria-describedby', 'hinten');
+    schreiber.setze('a');
+
+    expect(el.getAttribute('aria-describedby')).toBe('a');
+
+    el.setAttribute('aria-describedby', ' a ');
+    schreiber.setze(null);
+
+    expect(el.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('skips the claim check in production, where it is compiled away', () => {
+    vi.stubGlobal('ngDevMode', false);
+    try {
+      const el = document.createElement('input');
+      new ZTokenAttribut(el, 'aria-describedby', 'vorn').setze('a');
+
+      expect(() => new ZTokenAttribut(el, 'aria-describedby', 'vorn').setze('b')).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
