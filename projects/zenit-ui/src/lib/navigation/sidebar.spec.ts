@@ -27,6 +27,35 @@ class SidebarHost {
   readonly mitSpielern = signal(false);
 }
 
+@Component({
+  imports: [ZSidebar, ZSidebarGroup, ZSidebarItem],
+  template: `<z-sidebar ariaLabel="Serverbereiche">
+    <button type="button" zSidebarItem icon="dashboard" active>Übersicht</button>
+    <z-sidebar-group label="Spiel">
+      <button type="button" zSidebarItem icon="group" [count]="2"><span>Spieler</span></button>
+      <button type="button" zSidebarItem icon="tune"><span>Eigen</span><b>schaften</b></button>
+    </z-sidebar-group>
+    <z-sidebar-group label="Betrieb">
+      <button type="button" zSidebarItem icon="backup">Backups</button>
+    </z-sidebar-group>
+  </z-sidebar>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class VerschachtelterHost {}
+
+@Component({
+  imports: [ZSidebar, ZSidebarGroup, ZSidebarItem],
+  template: `<z-sidebar>
+    <z-sidebar-group [label]="titel()">
+      <button type="button" zSidebarItem>Backups</button>
+    </z-sidebar-group>
+  </z-sidebar>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class GruppenHost {
+  readonly titel = signal('Betrieb');
+}
+
 function eintraege(fixture: { nativeElement: HTMLElement }): HTMLButtonElement[] {
   return Array.from(fixture.nativeElement.querySelectorAll('.z-side button'));
 }
@@ -181,5 +210,86 @@ describe('ZSidebar', () => {
     await fixture.whenStable();
 
     expect(select(fixture).getAttribute('aria-label')).toBe('Serverbereiche');
+  });
+
+  it('mirrors a label wrapped in an element and leaves icon and count out', async () => {
+    const fixture = TestBed.createComponent(VerschachtelterHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(Array.from(select(fixture).options).map((o) => o.textContent.trim())).toEqual([
+      'Übersicht',
+      'Spieler',
+      'Eigenschaften',
+      'Backups',
+    ]);
+  });
+
+  it('puts the entries of a group with a label into an optgroup of that label', async () => {
+    const fixture = TestBed.createComponent(SidebarHost);
+    fixture.componentInstance.mitSpielern.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const feld = select(fixture);
+    const gruppen = feld.querySelectorAll('optgroup');
+
+    expect(gruppen).toHaveLength(1);
+    expect(gruppen[0].label).toBe('Betrieb');
+    expect(Array.from(gruppen[0].children).map((o) => o.textContent!.trim())).toEqual([
+      'Backups',
+      'Spieler',
+    ]);
+    // The group without a label stays plain options directly in the select.
+    expect(
+      Array.from(feld.children)
+        .filter((kind) => kind.tagName === 'OPTION')
+        .map((o) => o.textContent!.trim()),
+    ).toEqual(['Übersicht', 'Konsole']);
+  });
+
+  it('keeps entries outside any group as plain options between the optgroups', async () => {
+    const fixture = TestBed.createComponent(VerschachtelterHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const kinder = Array.from(select(fixture).children).map((kind) =>
+      kind.tagName === 'OPTGROUP' ? (kind as HTMLOptGroupElement).label : kind.textContent!.trim(),
+    );
+
+    expect(kinder).toEqual(['Übersicht', 'Spiel', 'Betrieb']);
+  });
+
+  it('selects and triggers the right entry inside an optgroup', async () => {
+    const fixture = TestBed.createComponent(SidebarHost);
+    fixture.componentInstance.aktiv.set(2);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const feld = select(fixture);
+    expect(feld.selectedIndex).toBe(2);
+    expect(feld.options[feld.selectedIndex].parentElement!.tagName).toBe('OPTGROUP');
+
+    const konsole = eintraege(fixture)[1];
+    let geklickt = 0;
+    konsole.addEventListener('click', () => (geklickt += 1));
+    feld.selectedIndex = 1;
+    feld.dispatchEvent(new Event('change'));
+
+    expect(geklickt).toBe(1);
+  });
+
+  it('follows a group label that changes at runtime', async () => {
+    const fixture = TestBed.createComponent(GruppenHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(select(fixture).querySelector('optgroup')!.label).toBe('Betrieb');
+
+    fixture.componentInstance.titel.set('Wartung');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(select(fixture).querySelector('optgroup')!.label).toBe('Wartung');
   });
 });

@@ -114,6 +114,10 @@ class MenuHost {}
       <button type="button" zSidebarItem icon="dashboard" active>Übersicht</button>
       <button type="button" zSidebarItem icon="terminal">Konsole</button>
     </z-sidebar-group>
+    <z-sidebar-group label="Betrieb">
+      <button type="button" zSidebarItem icon="report" [count]="3">Abstürze</button>
+      <button type="button" zSidebarItem icon="group"><span>Spieler</span></button>
+    </z-sidebar-group>
   </z-sidebar>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -270,7 +274,22 @@ describe('rendering without the observer globals', () => {
   it('renders the sidebar with its entries', () => {
     const fixture = ohneBeobachter(SidebarHost);
 
-    expect(fixture.nativeElement.querySelectorAll('[zSidebarItem]')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('[zSidebarItem]')).toHaveLength(4);
+  });
+
+  it('renders the sidebar select with its labels and group headings', () => {
+    // Below 900px the select is the only navigation, and the server never runs
+    // `afterNextRender`: the labels have to stand in the first render already.
+    const fixture = ohneBeobachter(SidebarHost);
+    const auswahl: HTMLSelectElement = fixture.nativeElement.querySelector('z-select select');
+
+    expect(Array.from(auswahl.options).map((o) => o.textContent?.trim())).toEqual([
+      'Übersicht',
+      'Konsole',
+      'Abstürze',
+      'Spieler',
+    ]);
+    expect(auswahl.querySelector('optgroup')?.getAttribute('label')).toBe('Betrieb');
   });
 
   it('renders the sticky bar with its price', () => {

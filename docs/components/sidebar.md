@@ -27,7 +27,9 @@ import { ZSidebar, ZSidebarGroup, ZSidebarItem } from 'zenit-ui';
 | `ariaLabel` | `string` | `''`    | `aria-label` written onto the `nav` as well as onto the select below 900px. Empty writes no attribute. |
 
 No outputs. Content projection: the groups and entries. The component also renders a `z-select`
-mirroring the same entries, one `<option>` per `[zSidebarItem]` in document order.
+mirroring the same entries, one `<option>` per `[zSidebarItem]` in document order. The entries of a
+group with a `label` stand in an `<optgroup>` of that label; entries of a group without a label or
+outside any group are plain options.
 
 ### `z-sidebar-group`
 
@@ -45,7 +47,9 @@ Sits on a `<button>` or on an `<a>`, so links keep their `href` and their routin
 | `active` | `boolean`        | `false` | Marks the entry as the current page. At most one per sidebar. Boolean attribute. |
 | `count`  | `number \| null` | `null`  | Counter at the right edge. `null` renders nothing, `0` renders the digit.        |
 
-No outputs. Content projection: the label as plain text.
+No outputs. Content projection: the label, as plain text or wrapped in an element such as a
+`<span>`. The select takes the direct text of the entry; when that is empty, it takes the text of
+every element inside except the icon and the counter.
 
 ## Examples
 
@@ -116,10 +120,13 @@ of the sidebar rather than shown greyed.
 - `ariaLabel` names both the `nav` and the select, so the navigation is announced with a name at
   either width.
 - The entries are real links or real buttons and bring their own keyboard handling.
-- Groups disappear in the select below 900px, so a group heading must never carry meaning its
-  entries do not.
-- The entry labels are projected text and can only be read after rendering, so the select collects
-  them after every render and follows a label that changes at runtime.
+- In the select below 900px a group heading becomes the label of an `<optgroup>`, which only shows
+  in the opened list. The closed select shows the chosen entry alone, so a group heading must never
+  carry meaning its entries do not.
+- The entry labels are projected text. The select reads them once the content is bound, which also
+  happens during server rendering, so the server-rendered select already carries every label. In
+  the browser it reads them again after the first render and follows a label that changes at
+  runtime.
 
 ## Responsive
 

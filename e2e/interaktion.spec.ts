@@ -655,6 +655,12 @@ test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {
     await expect(page.getByRole('navigation', { name: 'Minecraft-Panel' })).toBeHidden();
     const auswahl = page.getByRole('combobox', { name: 'Minecraft-Panel' });
     await expect(auswahl).toBeVisible();
+    // The group headings of the list become optgroups; the first group has none.
+    await expect(auswahl.locator('optgroup')).toHaveCount(3);
+    expect(
+      await auswahl.locator('optgroup').evaluateAll((g) => g.map((e) => e.getAttribute('label'))),
+    ).toEqual(['Spiel', 'Betrieb', 'Server']);
+    await expect(auswahl.locator('optgroup[label="Spiel"] option').first()).toHaveText('Spieler');
 
     await expect(page.getByRole('heading', { name: 'Übersicht', level: 3 })).toBeVisible();
     await auswahl.selectOption('Konsole');
