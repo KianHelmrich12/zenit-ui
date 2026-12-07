@@ -30,6 +30,14 @@
  * no row, and a `selector:` inside a doc comment (the `app-theme-switch`
  * example of ZTheme) is no selector.
  *
+ * And the schematics, read by tools/schematic-options.mjs:
+ *
+ * (g) The "## Options" table of every schematic guide (SCHEMATIC_GUIDES) has a
+ *     row per property of the schematic's schema.json and no other row but
+ *     the CLI's own flags; type, default and "required" match the schema.
+ * (h) The list of ng-add options in the package README names exactly the
+ *     options of its schema.json.
+ *
  * The selector and member regexes are the ones of check-docs-examples.mjs.
  * Plain Node, no dependencies. Exits non-zero on a mismatch.
  */
@@ -42,12 +50,28 @@ import {
   mitgliedsName,
   siehtAusWieSelektor,
 } from './guide-api.mjs';
+import {
+  compareOptions,
+  compareOptionsList,
+  readOptionsList,
+  readOptionsTable,
+  schemaOptions,
+} from './schematic-options.mjs';
 
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(WURZEL, 'projects/zenit-ui/src/lib');
 const PUBLIC_API = join(WURZEL, 'projects/zenit-ui/src/public-api.ts');
 const README = join(WURZEL, 'projects/zenit-ui/README.md');
 const GUIDES = join(WURZEL, 'docs/components');
+const SCHEMATICS = join(WURZEL, 'projects/zenit-ui/schematics');
+
+/** Guide with the "## Options" table of each schematic in collection.json. */
+const SCHEMATIC_GUIDES = {
+  'ng-add': 'docs/ng-add.md',
+  'migrate-material': 'docs/migrate-material.md',
+};
+/** Prose lists of options in the package README: schematic and the words before the list. */
+const README_OPTION_LISTS = [{ schematic: 'ng-add', marker: 'takes the same options' }];
 
 /**
  * Backticked names per row (first cell) that are no input of a component in
@@ -366,6 +390,39 @@ for (const block of bloecke) {
   }
 }
 
+/* -------------------------------------------------------------- schematics */
+
+const sammlung = JSON.parse(readFileSync(join(SCHEMATICS, 'collection.json'), 'utf8'));
+const schemaOptionen = new Map();
+for (const [name, eintrag] of Object.entries(sammlung.schematics)) {
+  const schema = JSON.parse(readFileSync(join(SCHEMATICS, eintrag.schema), 'utf8'));
+  schemaOptionen.set(name, schemaOptions(schema));
+  const guide = SCHEMATIC_GUIDES[name];
+  if (!guide) {
+    probleme.push(
+      `schematic "${name}": no guide in SCHEMATIC_GUIDES of tools/check-readme-api.mjs`,
+    );
+    continue;
+  }
+  const zeilenOptionen = readOptionsTable(readFileSync(join(WURZEL, guide), 'utf8'));
+  probleme.push(...compareOptions(schemaOptionen.get(name), zeilenOptionen, guide));
+}
+for (const name of Object.keys(SCHEMATIC_GUIDES)) {
+  if (!schemaOptionen.has(name)) {
+    probleme.push(`SCHEMATIC_GUIDES: there is no schematic "${name}" in collection.json`);
+  }
+}
+const readmeText = readFileSync(README, 'utf8');
+for (const { schematic, marker } of README_OPTION_LISTS) {
+  probleme.push(
+    ...compareOptionsList(
+      schemaOptionen.get(schematic) ?? [],
+      readOptionsList(readmeText, marker),
+      `projects/zenit-ui/README.md, "${marker}"`,
+    ),
+  );
+}
+
 if (probleme.length > 0) {
   console.error(`API tables: ${probleme.length} problem(s)\n`);
   for (const p of probleme) {
@@ -378,4 +435,7 @@ console.log(
 );
 console.log(
   `Guide API tables: ${bloecke.length} blocks in docs/components, ${geprueftGuides} names checked, all in sync.`,
+);
+console.log(
+  `Schematic options: ${[...schemaOptionen.values()].flat().length} options of ${schemaOptionen.size} schematics, guides and README in sync.`,
 );
