@@ -78,7 +78,11 @@ catches — inside a signal computation, an effect, a control binding — is onl
 printed as `ERROR <Something>Error: …`, the route still counts as prerendered
 and the build reports success. `tools/check-ssr.mjs` scans for `ERROR`,
 `ReferenceError` and `is not defined` and fails on any of them. Do not
-"fix" a finding by making it quieter.
+"fix" a finding by making it quieter. Before building, it
+exits with code 2 on an application name without an `ssr` configuration in
+`angular.json` and, for `beispiel-app`, on a missing `dist/zenit-ui` (run
+`npm run build:lib` first); a failed build that never reached prerendering is
+reported as such instead of as a browser global.
 
 **What it covers.** One render per route with no user interaction: construction,
 the first change detection run and teardown of every component the prerendered
