@@ -177,6 +177,53 @@ describe('ng-add options', () => {
     expect(styles(tree)).toContain('projects/probe/src/styles.scss');
   });
 
+  it('writes the font imports after @use and @forward, so Sass still compiles', async () => {
+    const SCSS = 'projects/probe/src/styles.scss';
+    const base = await workspaceWith('scss');
+    base.overwrite(
+      SCSS,
+      [
+        '// Global styles',
+        "@use 'sass:math';",
+        '@forward "sass:list"',
+        '  hide append;',
+        '',
+        '/* Own rules */',
+        'a {',
+        '  margin: math.div(4px, 2);',
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    const tree = await zenit.runSchematic('ng-add', { project: APP }, base);
+    const scss = tree.readContent(SCSS);
+    const forward = scss.indexOf('hide append;');
+    const fonts = scss.indexOf('/* Fonts self-hosted');
+    expect(scss.startsWith("// Global styles\n@use 'sass:math';\n")).toBe(true);
+    expect(fonts).toBeGreaterThan(forward);
+    expect(scss.indexOf('/* Own rules */')).toBeGreaterThan(fonts);
+
+    const sass = nodeRequire('sass') as typeof import('sass');
+    const css = sass.compileString(scss).css;
+    expect(css).toContain("@import 'material-icons/iconfont/filled.css' layer(schriften);");
+    expect(css).toContain('margin: 2px;');
+
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(again.readContent(SCSS)).toBe(scss);
+  });
+
+  it('keeps @charset as the first rule of a CSS stylesheet', async () => {
+    const base = await workspaceWith();
+    base.overwrite(STYLES, '@charset "UTF-8";\r\nbody { color: black; }\r\n');
+
+    const tree = await zenit.runSchematic('ng-add', { project: APP }, base);
+    const css = tree.readContent(STYLES);
+    expect(css.startsWith('@charset "UTF-8";\r\n\r\n/* Fonts self-hosted')).toBe(true);
+    expect(css.endsWith(';\r\n\r\nbody { color: black; }\r\n')).toBe(true);
+    expect(css).not.toMatch(/[^\r]\n/);
+  });
+
   it('corrects an existing wrong order without duplicating entries', async () => {
     const base = await workspaceWith();
     const workspace = JSON.parse(base.readContent('/angular.json'));

@@ -378,7 +378,7 @@ function cdkRange(tree: Tree): string {
 // 4. Fonts
 // --------------------------------------------------------------------------
 
-/** Adds the four font packages and prepends their imports to the global stylesheet. */
+/** Adds the four font packages and writes their imports at the top of the global stylesheet. */
 function fontRule(project: ProjectDefinition, report: Report): Rule {
   const dependencies = Object.entries(FONT_PACKAGES).map(([name, version]) =>
     addDependency(name, version, { type: DependencyType.Dev, existing: ExistingBehavior.Skip }),
@@ -402,11 +402,95 @@ function fontRule(project: ProjectDefinition, report: Report): Rule {
       const content = tree.readText(path);
       if (!content.includes('material-icons/iconfont/filled.css')) {
         const eol = getEOL(content);
-        tree.overwrite(path, (FONT_IMPORTS + '\n').replace(/\n/g, eol) + content);
+        const block = FONT_IMPORTS.replace(/\n/g, eol);
+        const at = fontImportOffset(content, path.endsWith('.scss'));
+        if (at === 0) {
+          tree.overwrite(path, block + eol + content);
+        } else {
+          const head = content.slice(0, at);
+          const rest = content.slice(at);
+          const lineEnd = /\r?\n$/.test(head) ? '' : eol;
+          tree.overwrite(path, head + lineEnd + eol + block + (rest ? eol + rest : ''));
+        }
       }
       report.done.push(`Font imports at the top of ${path}.`);
     },
   ]);
+}
+
+/**
+ * Where the font imports go: after the leading `@charset` and, in SCSS, after
+ * the leading `@use` and `@forward` rules. Sass fails with "@use rules must be
+ * written before any other rules" when an `@import` comes first, and browsers
+ * ignore a `@charset` that is not the first rule. Comments and whitespace
+ * between these rules are skipped. The offset lies right behind the line break
+ * of the last such rule, or 0 when the file starts with none of them, so a
+ * leading comment such as the one of `ng new` stays below the block.
+ */
+function fontImportOffset(content: string, scss: boolean): number {
+  const directive = scss ? /^@(?:charset|use|forward)(?=[\s'"])/ : /^@charset(?=[\s'"])/;
+  let i = 0;
+  let after = 0;
+  while (i < content.length) {
+    const rest = content.slice(i);
+    const space = /^\s+/.exec(rest);
+    if (space) {
+      i += space[0].length;
+    } else if (rest.startsWith('/*')) {
+      const end = content.indexOf('*/', i + 2);
+      if (end < 0) {
+        break;
+      }
+      i = end + 2;
+    } else if (scss && rest.startsWith('//')) {
+      const end = content.indexOf('\n', i);
+      i = end < 0 ? content.length : end + 1;
+    } else if (directive.test(rest)) {
+      const end = statementEnd(content, i, scss);
+      if (end < 0) {
+        break;
+      }
+      const lineBreak = /^[ \t]*\r?\n/.exec(content.slice(end));
+      i = after = end + (lineBreak ? lineBreak[0].length : 0);
+    } else {
+      break;
+    }
+  }
+
+  return after;
+}
+
+/** Offset behind the `;` that ends the statement at `start`, skipping strings and comments; -1 without one. */
+function statementEnd(content: string, start: number, scss: boolean): number {
+  let quote = '';
+  for (let i = start; i < content.length; i++) {
+    const c = content[i];
+    if (quote) {
+      if (c === '\\') {
+        i++;
+      } else if (c === quote) {
+        quote = '';
+      }
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '/' && content[i + 1] === '*') {
+      const end = content.indexOf('*/', i + 2);
+      if (end < 0) {
+        return -1;
+      }
+      i = end + 1;
+    } else if (scss && c === '/' && content[i + 1] === '/') {
+      const end = content.indexOf('\n', i);
+      if (end < 0) {
+        return -1;
+      }
+      i = end;
+    } else if (c === ';') {
+      return i + 1;
+    }
+  }
+
+  return -1;
 }
 
 /**

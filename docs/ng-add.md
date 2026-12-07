@@ -98,7 +98,9 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
    log names the manual step. The `layer(schriften)` around Material Icons is
    required, see the README. The same block is valid in SCSS, because every URL
    ends in `.css` and Sass (from 1.71) passes such rules through as plain CSS
-   imports.
+   imports. The block goes behind a leading `@charset` and, in SCSS, behind the
+   leading `@use` and `@forward` rules, which Sass requires before any other
+   rule; otherwise it opens the file.
 
 5. **Toast outlet** – `<z-toast-outlet />` is appended to the root component's
    template and `ZToastOutlet` is added to its `imports`, together with the
