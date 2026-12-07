@@ -39,6 +39,9 @@ parameters.
 | `consoleJumpToEnd`   | `z-console`, caption of the jump-to-end button                             | `Zum Ende`                                               | `Jump to end`                                           |
 | `consoleWarn`        | `z-console`, visually hidden word before a `warn` line                     | `Warnung`                                                | `Warning`                                               |
 | `consoleError`       | `z-console`, visually hidden word before an `error` line                   | `Fehler`                                                 | `Error`                                                 |
+| `metricWarning`      | `z-metric`, status word in `aria-valuetext` of the bar from 80 percent     | `Warnung`                                                | `Warning`                                               |
+| `metricCritical`     | `z-metric`, status word in `aria-valuetext` of the bar from 95 percent     | `kritisch`                                               | `critical`                                              |
+| `metricPercent`      | `z-metric`, the percentage at the start of `aria-valuetext` of the bar     | `` `89,4 %` ``                                           | `` `89.4 %` ``                                          |
 | `headerMenu`         | `z-app-header`, `aria-label` of the menu button below 900px                | `Menü`                                                   | `Menu`                                                  |
 | `toastClose`         | `z-toast-outlet`, `aria-label` of the close button                         | `Schließen`                                              | `Close`                                                 |
 | `statusInfo`         | `z-alert`, `z-toast-outlet`, hidden word before an `info` text             | `Hinweis`                                                | `Info`                                                  |
@@ -81,11 +84,12 @@ The keys that take parameters are functions: `comboboxResults` (`(count) => stri
 current page, 1-based), `paginationPage` (`(page, pages) => string`), `chartDesc`
 (`(base, rate, cap, capHours) => string`) and the number formats of `z-cost-chart`
 (`chartMoney`, `chartAxisMoney`, `chartAxisHours`, `chartBaseLabel`, `chartCapLabel`,
-`chartPlayed` and `chartTableCapRow`, each `(n: number) => string`). The German formats write a
+`chartPlayed` and `chartTableCapRow`, each `(n: number) => string`) and of `z-metric`
+(`metricPercent`, `(value: number) => string`). The German formats write a
 comma as the decimal mark and a non-breaking space before the currency; the English ones put the
 currency in front with a point. The non-breaking space before a unit is a rule of the system, not
-of the German language, so `chartAxisHours`, `chartCapLabel` and `chartPlayed` carry it in both
-sets.
+of the German language, so `chartAxisHours`, `chartCapLabel`, `chartPlayed` and `metricPercent`
+carry it in both sets.
 
 ## Application-wide
 

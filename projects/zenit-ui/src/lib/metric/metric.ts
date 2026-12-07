@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-
-/** Percentage in German number format: comma as decimal mark, at most one decimal. */
-const PROZENT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+import { injectZLabels } from '../labels';
 
 /** Non-breaking space U+00A0 between number and unit. */
 const NBSP = '\u00a0';
@@ -46,11 +44,12 @@ export class ZMetrics {}
  * The bar is `<div class="z-meter" role="meter">` with `aria-valuemin="0"`,
  * `aria-valuemax="100"`, `aria-valuenow` set to the clamped percentage and
  * `aria-label` taken from {@link label}. `aria-valuetext` reads the percentage
- * in German number format, followed by {@link value} and {@link unit} when they
- * say something else, and from 80 percent the status word: for example
+ * as `metricPercent` of the label registry formats it, followed by
+ * {@link value} and {@link unit} when they say something else, and from 80
+ * percent the status word `metricWarning`: for example
  * "89&nbsp;%, 21,4 / 24&nbsp;GB, Warnung". From 80 percent the bar adds
  * `z-meter--warning`, from 95 percent `z-meter--danger` with the word
- * "kritisch". Colour never carries the meaning alone: the caller repeats the
+ * `metricCritical` ("kritisch"). Colour never carries the meaning alone: the caller repeats the
  * value in {@link sub}.
  *
  * @example
@@ -88,6 +87,8 @@ export class ZMetrics {}
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZMetric {
+  private readonly labels = injectZLabels();
+
   /**
    * Name of the figure, for example "CPU". Also serves as the `aria-label` of
    * the bar.
@@ -147,7 +148,7 @@ export class ZMetric {
     if (anteil === null) {
       return null;
     }
-    const prozent = `${PROZENT.format(anteil)}${NBSP}%`;
+    const prozent = this.labels.metricPercent(anteil);
     const teile = [prozent];
     const wert = normalisiert(this.value());
     if (wert) {
@@ -158,9 +159,9 @@ export class ZMetric {
       }
     }
     if (this.fehler()) {
-      teile.push('kritisch');
+      teile.push(this.labels.metricCritical);
     } else if (this.warnung()) {
-      teile.push('Warnung');
+      teile.push(this.labels.metricWarning);
     }
     return teile.join(', ');
   });

@@ -79,6 +79,24 @@ export interface ZLabels {
   /** Visually hidden word before an `error` line in `z-console`, see {@link ZLabels.consoleWarn}. */
   consoleError: string;
 
+  /**
+   * Status word at the end of `aria-valuetext` of the `z-metric` bar from 80
+   * percent, so the warning is not only the bar colour.
+   */
+  metricWarning: string;
+
+  /** Status word of the `z-metric` bar from 95 percent, see {@link ZLabels.metricWarning}. */
+  metricCritical: string;
+
+  /**
+   * The percentage at the start of `aria-valuetext` of the `z-metric` bar.
+   *
+   * @param value The clamped percentage, 0 to 100, unrounded.
+   * @returns The rendered percentage with at most one decimal and a
+   * non-breaking space before `%`, for example `89,4 %`.
+   */
+  metricPercent: (value: number) => string;
+
   /** `aria-label` of the menu button of `z-app-header`, shown below 900px. */
   headerMenu: string;
 
@@ -283,6 +301,12 @@ export interface ZLabels {
   chartTableCapRow: (hours: number) => string;
 }
 
+/** German percentage: comma as the decimal mark, at most one decimal. */
+const PROZENT_DE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** English percentage: point as the decimal mark, at most one decimal. */
+const PROZENT_EN = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+
 /** German amount: comma as the decimal mark, non-breaking space before the currency. */
 function euroDe(wert: number, stellen: number): string {
   return `${wert.toFixed(stellen).replace('.', ',')}\u00a0€`;
@@ -323,6 +347,9 @@ export const Z_LABELS_DE = {
   consoleJumpToEnd: 'Zum Ende',
   consoleWarn: 'Warnung',
   consoleError: 'Fehler',
+  metricWarning: 'Warnung',
+  metricCritical: 'kritisch',
+  metricPercent: (value) => `${PROZENT_DE.format(value)}\u00a0%`,
   headerMenu: 'Menü',
   toastClose: 'Schließen',
   statusInfo: 'Hinweis',
@@ -386,6 +413,9 @@ export const Z_LABELS_EN = {
   consoleJumpToEnd: 'Jump to end',
   consoleWarn: 'Warning',
   consoleError: 'Error',
+  metricWarning: 'Warning',
+  metricCritical: 'critical',
+  metricPercent: (value) => `${PROZENT_EN.format(value)}\u00a0%`,
   headerMenu: 'Menu',
   toastClose: 'Close',
   statusInfo: 'Info',

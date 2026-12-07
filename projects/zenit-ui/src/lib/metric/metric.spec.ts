@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideZenitLabels, Z_LABELS_EN } from '../labels';
 import { ZMetric, ZMetrics } from './metric';
 
 @Component({
@@ -177,5 +178,25 @@ describe('ZMetric', () => {
     fixture.detectChanges();
 
     expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(`0,2${NBSP}%`);
+  });
+
+  it('reads status words and percentage from the label registry', () => {
+    TestBed.configureTestingModule({ providers: [provideZenitLabels(Z_LABELS_EN)] });
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.wert.set('21.4');
+    fixture.componentInstance.einheit.set(`/ 24${NBSP}GB`);
+    fixture.componentInstance.anteil.set(89.44);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `89.4${NBSP}%, 21.4${NBSP}/ 24 GB, Warning`,
+    );
+
+    fixture.componentInstance.anteil.set(97);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `97${NBSP}%, 21.4${NBSP}/ 24 GB, critical`,
+    );
   });
 });
