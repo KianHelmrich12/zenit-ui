@@ -39,6 +39,11 @@
       does not need a 50 % shadow to lift a dialog.
    9. Minecraft subtheme: mc-accent is deepened so the primary button carries on
       a white ground, and on-mc becomes white instead of the dark green.
+  10. Chart series. chart-1 to chart-4 keep their order and their hue (blue,
+      orange, green, amber) and are only darkened, until each clears 3:1 on
+      bg, surface and surface-raised (a series line is a graphical object,
+      WCAG 1.4.11). The dark values reach 2.56:1 (chart-4) and 2.84:1
+      (chart-3) on surface-raised; these sit between 3.40:1 and 3.52:1 there.
 
    All values are verified by tools/check-theme-contrast.mjs. */
 [data-theme="light"] {
@@ -70,5 +75,9 @@
   --mc-accent: #2f7d32;
   --mc-accent-hover: #276b2a;
   --on-mc: #ffffff;
+  --chart-1: #337cd6;
+  --chart-2: #d05424;
+  --chart-3: #178f65;
+  --chart-4: #aa7200;
   --shadow-overlay: 0 8px 24px rgba(9, 9, 11, 0.18);
 }
