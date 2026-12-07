@@ -61,3 +61,6 @@ projects/zenit-ui/llms/
 # graphify code graph, rebuilt per session by .claude/hooks/session-start.sh
 /graphify-out
 /reports
+
+# Worktrees of Claude Code agents (isolation: worktree)
+/.claude/worktrees/
