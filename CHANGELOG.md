@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Project files.** `SECURITY.md`, a pull request template and issue forms for bugs and features.
 - `npm run check:docs` runs `tools/check-docs-examples.mjs` and is part of `npm run check`.
 
+### Security
+
+- **Angular 22.3.2 in the workspace.** The demo and example applications ran `@angular/router` 22.1.7, which has three high advisories for server rendering (GHSA-ff3f-86qr-9cv3, GHSA-62vg-58rm-qff7, GHSA-57xq-rjx2-v5xh), and the build tools pulled `zod` 4.4.3 (GHSA-mrhx-c7xc-m3w5). The workspace now uses the framework at 22.3.2 and the CLI, `@angular/build`, `@angular/ssr` and `ng-packagr` at 22.3.0; `npm audit --omit=dev` reports nothing. The peerDependencies of the package stay `^22.0.0`; the router is not one of them, but applications that render on the server should update it themselves.
+
 ### Fixed
 
 - **`npm run check` in a fresh clone.** `tools/check-agents.mjs` reported `projects/zenit-ui/llms/` as missing before the first library build, so `npm run check` failed at its first step on every clean checkout. Paths that git ignores count as generated and are no longer reported.
