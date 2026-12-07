@@ -40,7 +40,7 @@ import type { FormCheckboxControl } from '@angular/forms/signals';
  * @example
  * ```html
  * <z-setting title="PvP" key="pvp" description="Spieler können sich gegenseitig angreifen." titleId="pvp-titel">
- *   <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" />
+ *   <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" ariaDescribedby="pvp-titel-description" />
  * </z-setting>
  * ```
  */

@@ -29,7 +29,7 @@ Selector: `z-toggle`
 | `disabled`        | `boolean` | `false` | Locks the toggle. Independent of the disabled state from forms; either one is enough. Boolean attribute.                               |
 | `ariaLabel`       | `string`  | `''`    | `aria-label` of the switch, for a toggle without a row title. Empty writes no attribute.                                               |
 | `ariaLabelledby`  | `string`  | `''`    | `aria-labelledby` of the switch, normally the `titleId` of the surrounding `z-setting`. Takes precedence over `ariaLabel`.             |
-| `ariaDescribedby` | `string`  | `''`    | `aria-describedby` of the switch: the `id`s of the error or hint sentence, separated by spaces. Empty writes no attribute.             |
+| `ariaDescribedby` | `string`  | `''`    | `aria-describedby` of the switch: the `id`s of the description (`<titleId>-description` of the surrounding `z-setting`), error or hint sentence, separated by spaces. Empty writes no attribute.             |
 | `invalid`         | `boolean` | `false` | Writes `aria-invalid="true"` while `touched` holds too; no error colour. Set by `[formField]` from the field state. Boolean attribute. |
 | `touched`         | `boolean` | `true`  | Gates `invalid`. Set by `[formField]`; outside Signal Forms it stays `true`. Boolean attribute.                                        |
 
@@ -56,7 +56,7 @@ The normal case, named by the title of its settings row:
   description="Spieler können sich gegenseitig angreifen."
   titleId="pvp-titel"
 >
-  <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" />
+  <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" ariaDescribedby="pvp-titel-description" />
 </z-setting>
 ```
 
@@ -83,7 +83,7 @@ A setting that only applies after a restart, with the alert the design system as
 </z-alert>
 
 <z-setting title="PvP" key="pvp" description="Wirkt erst nach einem Neustart." titleId="pvp2-titel">
-  <z-toggle [(ngModel)]="pvp" ariaLabelledby="pvp2-titel" />
+  <z-toggle [(ngModel)]="pvp" ariaLabelledby="pvp2-titel" ariaDescribedby="pvp2-titel-description" />
 </z-setting>
 ```
 
