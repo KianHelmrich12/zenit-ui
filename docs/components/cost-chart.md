@@ -23,13 +23,13 @@ import { ZCostChart, zCostAt, zCostCapHour } from 'zenit-ui';
 
 Selector: `z-cost-chart`
 
-| Input      | Type     | Default | Description                                                              |
-| ---------- | -------- | ------- | ------------------------------------------------------------------------ |
-| `base`     | `number` | `0`     | Base amount per month, where the line starts.                            |
-| `rate`     | `number` | `0`     | Price per hour, **unrounded**.                                           |
-| `cap`      | `number` | `0`     | Upper limit per month. From there the line runs flat.                    |
-| `maxHours` | `number` | `0`     | Hours the time axis runs to. Anything at or below 0 becomes 1.           |
-| `caption`  | `string` | `''`    | One sentence that says the chart in words, below it.                     |
+| Input      | Type     | Default | Description                                                    |
+| ---------- | -------- | ------- | -------------------------------------------------------------- |
+| `base`     | `number` | `0`     | Base amount per month, where the line starts.                  |
+| `rate`     | `number` | `0`     | Price per hour, **unrounded**.                                 |
+| `cap`      | `number` | `0`     | Upper limit per month. From there the line runs flat.          |
+| `maxHours` | `number` | `0`     | Hours the time axis runs to. Anything at or below 0 becomes 1. |
+| `caption`  | `string` | `''`    | One sentence that says the chart in words, below it.           |
 
 No outputs, no content projection. Every visible default text and number format comes from the
 label registry (`chartTitle`, `chartDesc`, `chartMoney`, `chartPlayed`, …), so an application in
@@ -85,12 +85,12 @@ const knick = Math.round(zCostCapHour(1.5, 0.088, 10.3) ?? 0); // 100
 
 ## States
 
-| State  | How it looks                                                              | How to trigger it            |
-| ------ | ------------------------------------------------------------------------- | ---------------------------- |
-| Rest   | line, dashed cap, grid, two direct labels, two figures above              | default                      |
-| Hover  | vertical line, dot and tooltip at the hour under the pointer              | pointer over the plot        |
-| Focus  | the same cursor, at the hour the keyboard is on                           | Tab onto the plot            |
-| Table  | the same numbers as a real `<table>`                                      | opening "Als Tabelle"        |
+| State | How it looks                                                 | How to trigger it     |
+| ----- | ------------------------------------------------------------ | --------------------- |
+| Rest  | line, dashed cap, grid, two direct labels, two figures above | default               |
+| Hover | vertical line, dot and tooltip at the hour under the pointer | pointer over the plot |
+| Focus | the same cursor, at the hour the keyboard is on              | Tab onto the plot     |
+| Table | the same numbers as a real `<table>`                         | opening "Als Tabelle" |
 
 Edge cases are handled in the arithmetic, not in the template: a rate of 0 draws a flat line and no
 cap point, a cap at or below the base caps from hour 0, a cap past the axis draws no cap point and
@@ -114,7 +114,9 @@ becoming 101.
 - The hour is clamped to the axis, so `aria-valuenow` never stands past `aria-valuemax` when
   `maxHours` shrinks.
 - The hit area is the whole plot, pointer and focus show the same cursor, and the tooltip stays
-  inside the plot.
+  inside the plot. Hover and focus hold the cursor independently: a pointer that crosses a focused
+  plot and leaves it does not hide the cursor the arrow keys still move, and the cursor goes only
+  when neither the pointer is over the plot nor the plot has the focus.
 - Below the chart the caption says the chart in words, and "Als Tabelle" opens the same numbers as
   a real table with the cap hour among the support points.
 - Nothing animates, at any setting.
@@ -128,20 +130,20 @@ below 240px it keeps that minimum rather than shrinking the type.
 
 ## Rendered classes and tokens
 
-| Class                | Applies when                         |
-| -------------------- | ------------------------------------ |
-| `z-chart`            | always (host)                        |
-| `z-chart__figures`   | the two lead numbers above the chart |
-| `z-chart__plot`      | the focusable plot                   |
-| `z-chart__grid`      | the grid lines                       |
-| `z-chart__axis`      | the axis labels                      |
-| `z-chart__line`      | the cost line                        |
-| `z-chart__cap`       | the dashed cap                       |
-| `z-chart__marker`    | cap point and cursor dot             |
-| `z-chart__label`     | the two direct labels                |
-| `z-chart__cross`     | the vertical cursor line             |
-| `z-chart__tip`       | the tooltip                          |
-| `z-chart__caption`   | the sentence below                   |
+| Class              | Applies when                         |
+| ------------------ | ------------------------------------ |
+| `z-chart`          | always (host)                        |
+| `z-chart__figures` | the two lead numbers above the chart |
+| `z-chart__plot`    | the focusable plot                   |
+| `z-chart__grid`    | the grid lines                       |
+| `z-chart__axis`    | the axis labels                      |
+| `z-chart__line`    | the cost line                        |
+| `z-chart__cap`     | the dashed cap                       |
+| `z-chart__marker`  | cap point and cursor dot             |
+| `z-chart__label`   | the two direct labels                |
+| `z-chart__cross`   | the vertical cursor line             |
+| `z-chart__tip`     | the tooltip                          |
+| `z-chart__caption` | the sentence below                   |
 
 Tokens: `--text` for the 2px line, `--border-control` for the dashed cap and the cursor line,
 `--border` for the grid, `--text-subtle` and `--font-mono` for the axis, `--text-muted` for the two
