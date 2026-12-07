@@ -16,7 +16,7 @@ import { ZWizard, ZWizardState, ZWizardStep } from './wizard';
       <p class="inhalt">Arbeitsspeicher</p>
       <button zWizardActions type="button">Weiter</button>
     </z-wizard-step>
-    <z-wizard-step title="Bezahlen" summary="Name, Laufzeit" state="locked">
+    <z-wizard-step title="Bezahlen" summary="Name, Laufzeit" [state]="dritter()">
       <p class="gesperrter-inhalt">Bezahlmethode</p>
     </z-wizard-step>
   </z-wizard>`,
@@ -25,7 +25,26 @@ import { ZWizard, ZWizardState, ZWizardStep } from './wizard';
 class Host {
   readonly erster = signal<ZWizardState>('done');
   readonly zweiter = signal<ZWizardState>('current');
+  readonly dritter = signal<ZWizardState>('locked');
   readonly geaendert = signal('');
+}
+
+@Component({
+  imports: [ZWizard, ZWizardStep],
+  template: `<button class="draussen" type="button">Draußen</button>
+    <z-wizard>
+      <z-wizard-step title="Inhalt" [state]="erster()" />
+      <z-wizard-step title="Größe" [state]="zweiter()" />
+    </z-wizard>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LeererHost {
+  readonly erster = signal<ZWizardState>('current');
+  readonly zweiter = signal<ZWizardState>('locked');
+}
+
+function titel(fixture: ComponentFixture<unknown>, index: number): HTMLElement {
+  return fixture.nativeElement.querySelectorAll('.z-wstep__title')[index];
 }
 
 function schritte(fixture: ComponentFixture<Host>): HTMLElement[] {
@@ -124,5 +143,96 @@ describe('ZWizard', () => {
     // Still built from the caption, so a renamed button renames its own name.
     const titel = schritte(fixture)[0].querySelector('.z-wstep__title') as HTMLElement;
     expect(knopf.getAttribute('aria-labelledby')).toBe(`${knopf.id} ${titel.id}`);
+  });
+
+  it('says the state of every step as a word next to the title', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+
+    expect(
+      schritte(fixture).map((s) =>
+        s.querySelector('.z-wstep__head > .z-visually-hidden')?.textContent?.trim(),
+      ),
+    ).toEqual(['erledigt', 'aktuell', 'offen']);
+    // Outside the heading, so neither the title nor the name of "Ändern" changes.
+    expect(titel(fixture, 0).textContent?.trim()).toBe('Inhalt');
+  });
+
+  it('takes the status words from the label registry', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: Z_LABELS, useValue: Z_LABELS_EN }],
+    });
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+
+    expect(
+      schritte(fixture).map((s) =>
+        s.querySelector('.z-wstep__head > .z-visually-hidden')?.textContent?.trim(),
+      ),
+    ).toEqual(['done', 'current', 'upcoming']);
+  });
+
+  it('does not move the focus on the first render', async () => {
+    const fixture = TestBed.createComponent(Host);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(document.body);
+    fixture.nativeElement.remove();
+  });
+
+  it('moves the focus to the title of the new step when "Weiter" goes away', async () => {
+    const fixture = TestBed.createComponent(Host);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const weiter = schritte(fixture)[1].querySelector('.z-wstep__actions button') as HTMLElement;
+    weiter.focus();
+    expect(document.activeElement).toBe(weiter);
+
+    fixture.componentInstance.zweiter.set('done');
+    fixture.componentInstance.dritter.set('current');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(weiter.isConnected).toBe(false);
+    expect(document.activeElement).toBe(titel(fixture, 2));
+    fixture.nativeElement.remove();
+  });
+
+  it('moves the focus to the title after "Ändern"', async () => {
+    const fixture = TestBed.createComponent(Host);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const aendern = schritte(fixture)[0].querySelector('.z-wstep__edit') as HTMLElement;
+    aendern.focus();
+    fixture.componentInstance.erster.set('current');
+    fixture.componentInstance.zweiter.set('locked');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(titel(fixture, 0));
+    fixture.nativeElement.remove();
+  });
+
+  it('leaves focus alone that the caller put outside the wizard', async () => {
+    const fixture = TestBed.createComponent(LeererHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const draussen = fixture.nativeElement.querySelector('.draussen') as HTMLElement;
+    draussen.focus();
+    fixture.componentInstance.erster.set('done');
+    fixture.componentInstance.zweiter.set('current');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(draussen);
+    fixture.nativeElement.remove();
   });
 });

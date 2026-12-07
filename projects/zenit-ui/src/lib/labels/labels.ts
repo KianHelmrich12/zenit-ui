@@ -71,6 +71,22 @@ export interface ZLabels {
   /** Caption of the "Ändern" button on a finished step of `z-wizard-step`. */
   wizardEdit: string;
 
+  /**
+   * Status word of a finished step in `z-wizard-step` and `z-stepper`, read by
+   * screen readers after the title. Visually the step shows it through its
+   * number and its summary.
+   */
+  stepDone: string;
+
+  /** Status word of the current step in `z-wizard-step` and `z-stepper`. */
+  stepCurrent: string;
+
+  /**
+   * Status word of a step that is still to come: a locked `z-wizard-step`, or a
+   * step after `current` in `z-stepper`.
+   */
+  stepUpcoming: string;
+
   /** The one line `z-combobox` shows when nothing matches and `emptyText` is empty. */
   comboboxEmpty: string;
 
@@ -245,6 +261,9 @@ export const Z_LABELS_DE = {
   toastClose: 'Schließen',
   tableRegion: 'Tabelle, seitlich scrollbar',
   wizardEdit: 'Ändern',
+  stepDone: 'erledigt',
+  stepCurrent: 'aktuell',
+  stepUpcoming: 'offen',
   comboboxEmpty: 'Kein Treffer',
   comboboxResults: (count) => (count === 1 ? '1 Treffer' : `${count} Treffer`),
   comboboxLoading: 'Lädt',
@@ -295,6 +314,9 @@ export const Z_LABELS_EN = {
   toastClose: 'Close',
   tableRegion: 'Table, scrollable horizontally',
   wizardEdit: 'Change',
+  stepDone: 'done',
+  stepCurrent: 'current',
+  stepUpcoming: 'upcoming',
   comboboxEmpty: 'No match',
   comboboxResults: (count) => (count === 1 ? '1 result' : `${count} results`),
   comboboxLoading: 'Loading',

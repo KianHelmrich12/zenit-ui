@@ -26,16 +26,16 @@ Selectors: `z-wizard`, `z-wizard-step`, `z-config`, `[zConfigAside]`, `[zWizardA
 
 `z-wizard` takes no inputs. It projects the steps and numbers them itself.
 
-| Input of `z-wizard-step` | Type                                | Default    | Description                                              |
-| ------------------------ | ----------------------------------- | ---------- | -------------------------------------------------------- |
-| `title`                  | `string`                            | `''`       | One noun. Also the accessible name of the change button. |
-| `summary`                | `string`                            | `''`       | What the step decided, or what is still to come.         |
-| `state`                  | `'done' \| 'current' \| 'locked'`   | `'locked'` | Collapsed, open, or locked without a body.               |
-| `headingLevel`           | `2 \| 3 \| 4`                       | `3`        | Tag of the title. The visual size never changes with it. |
-| `editLabel`              | `string`                            | `''`       | Caption of the change button. Empty falls back to `wizardEdit`. |
+| Input of `z-wizard-step` | Type                              | Default    | Description                                                     |
+| ------------------------ | --------------------------------- | ---------- | --------------------------------------------------------------- |
+| `title`                  | `string`                          | `''`       | One noun. Also the accessible name of the change button.        |
+| `summary`                | `string`                          | `''`       | What the step decided, or what is still to come.                |
+| `state`                  | `'done' \| 'current' \| 'locked'` | `'locked'` | Collapsed, open, or locked without a body.                      |
+| `headingLevel`           | `2 \| 3 \| 4`                     | `3`        | Tag of the title. The visual size never changes with it.        |
+| `editLabel`              | `string`                          | `''`       | Caption of the change button. Empty falls back to `wizardEdit`. |
 
-| Output of `z-wizard-step` | Payload | Fires when                             |
-| ------------------------- | ------- | -------------------------------------- |
+| Output of `z-wizard-step` | Payload | Fires when                                    |
+| ------------------------- | ------- | --------------------------------------------- |
 | `edit`                    | `void`  | the "Ändern" button of a done step is pressed |
 
 Slots: the content of `z-wizard-step` is the fields of that step; every projected
@@ -91,31 +91,22 @@ protected zustand(nummer: number): 'done' | 'current' | 'locked' {
 }
 ```
 
-After "Weiter" or "Ändern" the focus goes to the title of the step that is open now:
+After "Weiter" or "Ändern" the focus goes to the title of the step that is open now. The step does
+that itself, so `geheZu` only sets the step:
 
 ```ts
 protected geheZu(nummer: number): void {
   this.schritt.set(nummer);
-  afterNextRender(
-    () => {
-      const titel = this.host.nativeElement.querySelector<HTMLElement>(
-        '[aria-current="step"] .z-wstep__title',
-      );
-      titel?.focus();
-      titel?.scrollIntoView({ block: 'start' });
-    },
-    { injector: this.injector },
-  );
 }
 ```
 
 ## States
 
-| State     | How it looks                                                             | How to trigger it  |
-| --------- | ------------------------------------------------------------------------ | ------------------ |
-| `done`    | collapsed, summary right, "Ändern" in `accent-text`, number on `surface-hover` | `state="done"`     |
-| `current` | open, `aria-current="step"`, number filled in `text` on `bg`             | `state="current"`  |
-| `locked`  | head in `text-muted`, title not bold, no body at all                     | `state="locked"`   |
+| State     | How it looks                                                                   | How to trigger it |
+| --------- | ------------------------------------------------------------------------------ | ----------------- |
+| `done`    | collapsed, summary right, "Ändern" in `accent-text`, number on `surface-hover` | `state="done"`    |
+| `current` | open, `aria-current="step"`, number filled in `text` on `bg`                   | `state="current"` |
+| `locked`  | head in `text-muted`, title not bold, no body at all                           | `state="locked"`  |
 
 There is no loading or error state on a step. An error belongs on the field inside it; the price
 state belongs on `z-price-summary`.
@@ -126,8 +117,17 @@ state belongs on `z-price-summary`.
   the reference stand for. The current step carries `aria-current="step"`.
 - A locked step renders no body, so nothing in it can be reached by Tab. Locking is not a visual
   effect.
-- The title carries `tabindex="-1"`, so the caller can move the focus onto it after "Weiter" or
-  "Ändern". That is what makes the keyboard follow the content.
+- Next to the title, outside the heading, stands a visually hidden status word: "erledigt",
+  "aktuell" or "offen", from the label keys `stepDone`, `stepCurrent` and `stepUpcoming`. The state
+  is spoken as a word and not only drawn as a filled number. Because it is outside the heading,
+  neither the title nor the name of "Ändern" changes.
+- The title carries `tabindex="-1"`. When a step turns `current` after having been `done` or
+  `locked`, it moves the focus onto its title after the render, so the keyboard follows the
+  content instead of falling to `<body>` with the pressed "Weiter" or "Ändern". It does so only
+  while the focus is inside the wizard or on `<body>`: focus the caller has put elsewhere, an
+  error message for instance, stays where it is, and the first render never moves the focus.
+  Focusing the title scrolls it into view; a caller that wants `block: 'start'` can still call
+  `scrollIntoView` itself.
 - Every "Ändern" button reads differently, because its accessible name is built from the visible
   caption and the title of the step through `aria-labelledby`. The spoken name therefore starts
   with the written one (WCAG 2.5.3) even when `editLabel` renames the button.
@@ -141,19 +141,20 @@ raised to 40px.
 
 ## Rendered classes and tokens
 
-| Class                     | Applies when                       |
-| ------------------------- | ---------------------------------- |
-| `z-wizard`                | always (host of `z-wizard`)        |
-| `z-wstep`                 | always (host of `z-wizard-step`)   |
-| `z-wstep--done`           | `state="done"`                     |
-| `z-wstep--locked`         | `state="locked"`                   |
-| `z-wstep__head`           | number, title, summary, "Ändern"   |
-| `z-wstep__title`          | the heading                        |
-| `z-wstep__summary`        | the short line                     |
-| `z-wstep__edit`           | the change button                  |
-| `z-wstep__body`           | the fields of the current step     |
-| `z-wstep__actions`        | the row of projected actions       |
-| `z-config`, `z-config__aside` | the layout around it           |
+| Class                         | Applies when                      |
+| ----------------------------- | --------------------------------- |
+| `z-wizard`                    | always (host of `z-wizard`)       |
+| `z-wstep`                     | always (host of `z-wizard-step`)  |
+| `z-wstep--done`               | `state="done"`                    |
+| `z-wstep--locked`             | `state="locked"`                  |
+| `z-wstep__head`               | number, title, summary, "Ändern"  |
+| `z-wstep__title`              | the heading                       |
+| `z-visually-hidden`           | the status word next to the title |
+| `z-wstep__summary`            | the short line                    |
+| `z-wstep__edit`               | the change button                 |
+| `z-wstep__body`               | the fields of the current step    |
+| `z-wstep__actions`            | the row of projected actions      |
+| `z-config`, `z-config__aside` | the layout around it              |
 
 Tokens: `--border` for the frames, `--surface` for the step, `--surface-hover` and `--text` for the
 number, `--text-muted` for a locked head, `--accent-text` for "Ändern", `--header` and `--space-5`
@@ -165,7 +166,7 @@ reference stylesheet.
 - Addition to the reference: `.z-wstep__actions:empty` is hidden, because the action row is a slot
   and a step without actions would otherwise spend the `space-5` gap of the body on an empty div.
 - Addition to the reference: a single action is pushed to the right with `margin-inline-start:
-  auto`, and a single ghost action stays on the left, so a step with only "Weiter" or only
+auto`, and a single ghost action stays on the left, so a step with only "Weiter" or only
   "Zurück" needs no spacer element.
 - Addition to the reference: below 640px `.z-wstep__edit` is at least `--control-md` tall.
 
