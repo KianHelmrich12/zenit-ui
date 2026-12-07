@@ -431,11 +431,11 @@ test.describe('Menu on /overlays', () => {
 test.describe('Tooltip on /rueckmeldung', () => {
   test('keyboard focus shows the tooltip, Escape hides it again', async ({ page }) => {
     await seite(page, 'rueckmeldung');
-    const knopf = page.getByRole('button', { name: 'Aktualisieren' });
+    const knopf = page.getByRole('button', { name: 'Neustart', exact: true });
 
     await knopf.focus();
     const tooltip = page.getByRole('tooltip');
-    await expect(tooltip).toHaveText('Aktualisieren');
+    await expect(tooltip).toHaveText('Beispiel-Server 1 läuft seit 3 Tagen ohne Neustart');
 
     const id = await tooltip.getAttribute('id');
     expect(id).toBeTruthy();
@@ -444,6 +444,21 @@ test.describe('Tooltip on /rueckmeldung', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tooltip')).toHaveCount(0);
     await expect(knopf).not.toHaveAttribute('aria-describedby', /.*/);
+  });
+
+  test('a tooltip that repeats the accessible name is not linked as a description', async ({
+    page,
+  }) => {
+    await seite(page, 'rueckmeldung');
+    const knopf = page.getByRole('button', { name: 'Aktualisieren' });
+
+    await knopf.focus();
+    await expect(page.getByRole('tooltip')).toHaveText('Aktualisieren');
+    // aria-label and tooltip say the same; a screen reader would read it twice.
+    await expect(knopf).not.toHaveAttribute('aria-describedby', /.*/);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
   });
 
   test('hovering shows the tooltip as well', async ({ page }) => {
