@@ -5,19 +5,23 @@
  * baselines of `npm run e2e`.
  *
  *   npm run design:shot -- formulare daten
- *   npm run design:shot -- grundlage --widths 1440,640,360 --scheme light --accent blau
+ *   npm run design:shot -- grundlage --widths 1440,375 --scheme light --accent blau
  *   npm run design:shot -- grundlage --focus ".z-btn" --hover ".z-btn-secondary"
  *   npm run design:shot -- muster/dashboard --url http://localhost:4200 --no-axe
  *
  * Routes are those of `projects/ui-demo/src/app/app.routes.ts`, without the
- * leading slash. Without `--url` the script starts `ng serve ui-demo` on port
+ * leading slash. The default widths are 1440, 640 and 360px: 640px is the
+ * breakpoint for single-column lists, and at 360px CLAUDE.md allows no
+ * horizontal scrolling. Without `--url` the script starts `ng serve ui-demo` on port
  * 4311 and stops it afterwards. The page settings follow playwright.config.ts
  * (de-DE, Europe/Berlin, reduced motion, scale 1, full page). Files land in
  * `tmp/design/` (git-ignored) as `<route>-<scheme>-<accent>-<width>.png`, plus
  * one file per 900px of page height (`…-s1.png`, `…-s2.png`) that stays sharp
  * when viewed, where the full page gets scaled down. The script prints each
  * path, horizontal overflow and the axe violations (WCAG 2.1 AA), and exits 1
- * when axe found any.
+ * when axe found any or a page scrolls horizontally at any width.
+ * `--allow-overflow` still prints the overflow but leaves it out of the exit
+ * code, for a page that is known to overflow while it is being fixed.
  *
  * `--focus <selector>` and `--hover <selector>` (repeatable) add a close-up of
  * the first matching element in that state, `…-focus1.png` or `…-hover1.png`,
@@ -28,7 +32,9 @@
  * routes against `app.routes.ts`, scheme and accent against the theme defaults
  * in `projects/zenit-ui/src/lib/theme/init-script.ts` that the demo uses. An
  * unknown value stops the script with the list of valid ones, instead of a
- * timeout on an empty page or a shot in the default accent.
+ * timeout on an empty page or a shot in the default accent. An option that
+ * takes a value but has none (`--widths` at the end, or followed by another
+ * option) stops it too.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -63,23 +69,33 @@ export function themeListen(quelle) {
 export function argumente(argv, gueltig) {
   const optionen = {
     routen: [],
-    breiten: [1440, 375],
+    breiten: [1440, 640, 360],
     schema: 'dark',
     akzent: 'rot',
     url: null,
     axe: true,
+    ueberlaufErlaubt: false,
     focus: [],
     hover: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--widths') optionen.breiten = argv[++i].split(',').map(Number);
-    else if (arg === '--scheme') optionen.schema = argv[++i];
-    else if (arg === '--accent') optionen.akzent = argv[++i];
-    else if (arg === '--url') optionen.url = argv[++i].replace(/\/$/, '');
+    /** The value after `arg`; a missing one or the next option is an error. */
+    const wert = () => {
+      const naechster = argv[i + 1];
+      if (naechster === undefined || naechster.startsWith('--'))
+        throw new Error(`${arg} needs a value`);
+      i++;
+      return naechster;
+    };
+    if (arg === '--widths') optionen.breiten = wert().split(',').map(Number);
+    else if (arg === '--scheme') optionen.schema = wert();
+    else if (arg === '--accent') optionen.akzent = wert();
+    else if (arg === '--url') optionen.url = wert().replace(/\/$/, '');
     else if (arg === '--no-axe') optionen.axe = false;
-    else if (arg === '--focus') optionen.focus.push(argv[++i]);
-    else if (arg === '--hover') optionen.hover.push(argv[++i]);
+    else if (arg === '--allow-overflow') optionen.ueberlaufErlaubt = true;
+    else if (arg === '--focus') optionen.focus.push(wert());
+    else if (arg === '--hover') optionen.hover.push(wert());
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else optionen.routen.push(arg.replace(/^\/|\/$/g, ''));
   }
@@ -196,6 +212,7 @@ if (process.argv[1]?.endsWith('design-shot.mjs')) {
     : await serverStarten();
   const browser = await browserStarten(chromium);
   let verstoesse = 0;
+  let ueberlaeufe = 0;
 
   try {
     for (const route of optionen.routen) {
@@ -237,6 +254,7 @@ if (process.argv[1]?.endsWith('design-shot.mjs')) {
         console.log(
           `${datei} (${abschnitte} slices -s1..-s${abschnitte})${ueberlauf > 0 ? `  horizontal overflow ${ueberlauf}px` : ''}`,
         );
+        if (ueberlauf > 0) ueberlaeufe++;
 
         if (optionen.axe) {
           const ergebnis = await new AxeBuilder({ page: seite })
@@ -264,5 +282,10 @@ if (process.argv[1]?.endsWith('design-shot.mjs')) {
     await browser.close();
     stoppen();
   }
-  process.exit(verstoesse > 0 ? 1 : 0);
+  const ueberlaufZaehlt = ueberlaeufe > 0 && !optionen.ueberlaufErlaubt;
+  if (ueberlaufZaehlt)
+    console.log(
+      `design:shot: ${ueberlaeufe} shot(s) scroll horizontally; fix the layout or pass --allow-overflow`,
+    );
+  process.exit(verstoesse > 0 || ueberlaufZaehlt ? 1 : 0);
 }

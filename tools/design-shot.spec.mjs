@@ -7,7 +7,9 @@ import { argumente, demoRouten, themeListen } from './design-shot.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gueltig = {
   routen: demoRouten(readFileSync(join(ROOT, 'projects/ui-demo/src/app/app.routes.ts'), 'utf8')),
-  ...themeListen(readFileSync(join(ROOT, 'projects/zenit-ui/src/lib/theme/init-script.ts'), 'utf8')),
+  ...themeListen(
+    readFileSync(join(ROOT, 'projects/zenit-ui/src/lib/theme/init-script.ts'), 'utf8'),
+  ),
 };
 
 describe('valid values', () => {
@@ -52,4 +54,42 @@ describe('argumente', () => {
       /unknown --accent blue, valid accents: rot, blau/,
     );
   });
+
+  it('renders 1440, 640 and 360px by default and counts overflow', () => {
+    const o = argumente(['grundlage'], gueltig);
+    expect(o.breiten).toEqual([1440, 640, 360]);
+    expect(o.ueberlaufErlaubt).toBe(false);
+    expect(argumente(['grundlage', '--allow-overflow'], gueltig).ueberlaufErlaubt).toBe(true);
+  });
+
+  it('reads the values of --widths, --url, --focus and --hover', () => {
+    const o = argumente(
+      [
+        'grundlage',
+        '--widths',
+        '900,375',
+        '--url',
+        'http://localhost:4200/',
+        '--focus',
+        '.z-btn',
+        '--hover',
+        '.z-btn-secondary',
+      ],
+      gueltig,
+    );
+    expect(o.breiten).toEqual([900, 375]);
+    expect(o.url).toBe('http://localhost:4200');
+    expect(o.focus).toEqual(['.z-btn']);
+    expect(o.hover).toEqual(['.z-btn-secondary']);
+  });
+
+  it.each(['--widths', '--scheme', '--accent', '--url', '--focus', '--hover'])(
+    'rejects %s without a value',
+    (option) => {
+      expect(() => argumente(['grundlage', option], gueltig)).toThrow(`${option} needs a value`);
+      expect(() => argumente(['grundlage', option, '--no-axe'], gueltig)).toThrow(
+        `${option} needs a value`,
+      );
+    },
+  );
 });

@@ -20,4 +20,4 @@
 
 ## Screenshots
 
-<!-- Demo page before and after, 1440px and 375px. `npm run design:shot -- <route>` renders them. -->
+<!-- Demo page before and after, 1440px and 375px. `npm run design:shot -- <route> --widths 1440,375` renders them. -->
