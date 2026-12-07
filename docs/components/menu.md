@@ -219,6 +219,9 @@ open menu, because `z-menu` only exists while the menu hangs in its overlay.
   only when focus was inside the menu; otherwise it stays where the visitor put it.
 - A dialog opened from an entry returns focus to the trigger by itself: `ZDialog` finds it through
   the `aria-controls` of `CdkMenuTrigger`, because the entry is gone by the time the dialog closes.
+- Forced colors (Windows high contrast): the focused entry gets a 2px outline in `Highlight` and the
+  separator stays a `CanvasText` line. The global focus ring does not reach the menu, because it
+  opens in the CDK overlay outside `.z-root`.
 
 ## Responsive
 

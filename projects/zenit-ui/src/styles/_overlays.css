@@ -84,3 +84,13 @@ z-menu-separator { display: block; }
 @media (max-width: 640px) {
   .z-dialog-panel .z-dialog__footer { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
 }
+
+/* Addition to the reference: Windows forced colors (high contrast). The menu
+   separator is a 1px background and the focused menu entry differs only by
+   its background; both became Canvas. The menu sits in the CDK overlay,
+   outside .z-root, so the global focus ring does not reach it. System
+   colours only, nothing here applies outside forced colors. */
+@media (forced-colors: active) {
+  .z-menu__sep { forced-color-adjust: none; background: CanvasText; }
+  .z-menu__item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}

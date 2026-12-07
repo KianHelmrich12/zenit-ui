@@ -106,6 +106,8 @@ There is no loading, error or empty state. An empty `options` array renders an e
 - Every button is an ordinary tab stop: Tab moves between them, Enter or Space picks one. There is
   no roving tab index, because a segment is a group of toggle buttons and not a tab list.
 - While disabled every button is `disabled` and therefore out of the tab order.
+- Forced colors (Windows high contrast): the chosen button takes `Highlight` with `HighlightText`,
+  the way Windows marks a selection, instead of a background the browser would replace.
 
 ## Responsive
 

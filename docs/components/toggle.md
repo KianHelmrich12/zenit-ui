@@ -109,6 +109,9 @@ buttons.
   rejects a switch keeps element and model in sync.
 - If the change only takes effect after a restart, say so in the `description` of the row and show
   an alert with "Jetzt neu starten" above the content.
+- Forced colors (Windows high contrast): the knob is drawn in `CanvasText` while off and in
+  `Highlight` while on, and the track border turns `Highlight` too, so on and off differ by more
+  than the knob position.
 
 ## Responsive
 

@@ -127,6 +127,8 @@ of the sidebar rather than shown greyed.
   happens during server rendering, so the server-rendered select already carries every label. In
   the browser it reads them again after the first render and follows a label that changes at
   runtime.
+- Forced colors (Windows high contrast): the active entry takes `Highlight` with `HighlightText`,
+  icon and counter included.
 
 ## Responsive
 

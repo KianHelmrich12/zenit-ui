@@ -177,3 +177,19 @@ z-sidebar > .z-select { display: none; }
    on the panel, which is a tab stop of its own. */
 z-tab-group { display: grid; gap: var(--space-4); }
 .z-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Addition to the reference: Windows forced colors (high contrast). The
+   underline of the active tab is a box-shadow, which forced colors drop, and
+   the active sidebar entry and header link differ only by their background,
+   which becomes Canvas. Selected entries take Highlight and HighlightText,
+   the way Windows marks a selection. System colours only, nothing here
+   applies outside forced colors. */
+@media (forced-colors: active) {
+  .z-tab[aria-selected="true"], .z-tab[aria-current="page"] { border-bottom: 2px solid Highlight; }
+  .z-side__item[aria-current="page"],
+  .z-root a.z-side__item[aria-current="page"],
+  .z-root a.z-header__link[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .z-side__item[aria-current="page"] .z-icon,
+  .z-side__item[aria-current="page"] .z-side__count,
+  .z-root a.z-header__link[aria-current="page"] .z-icon { color: HighlightText; }
+}

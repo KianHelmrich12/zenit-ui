@@ -101,6 +101,8 @@ loading, the panel around it sets `busy` and shows skeleton lines.
   so it is readable without seeing the bar.
 - The unit sits in a `<small>` preceded by a non-breaking space, so value and unit are not separated
   at a line break.
+- Forced colors (Windows high contrast): the fill is drawn in `CanvasText` and the track gets a 1px
+  outline, so the bar does not read as empty.
 
 ## Responsive
 

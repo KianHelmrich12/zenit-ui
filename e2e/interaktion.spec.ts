@@ -633,6 +633,48 @@ test.describe('Forms on /formulare', () => {
   });
 });
 
+test.describe('Windows forced colors', () => {
+  /** Runs in the page: the background colour of the knob of a switch. */
+  const knopf = (el: Element) => getComputedStyle(el, '::after').backgroundColor;
+
+  test('toggle knob and pressed segment stay visible and differ from the rest', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await seite(page, 'formulare');
+
+    const schalter = page.getByRole('switch', { name: 'PvP' });
+    await expect(schalter).toBeChecked();
+    const an = await schalter.evaluate(knopf);
+    await schalter.focus();
+    await page.keyboard.press('Space');
+    await expect(schalter).not.toBeChecked();
+    const aus = await schalter.evaluate(knopf);
+    const grund = await schalter.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(an).not.toBe(aus);
+    expect(aus).not.toBe(grund);
+
+    const gruppe = page.getByRole('group', { name: 'Zeitraum', exact: true });
+    const hintergrund = (el: Element) => getComputedStyle(el).backgroundColor;
+    const gedrueckt = await gruppe.getByRole('button', { pressed: true }).evaluate(hintergrund);
+    const frei = await gruppe.getByRole('button', { pressed: false }).first().evaluate(hintergrund);
+    expect(gedrueckt).not.toBe(frei);
+  });
+
+  test('the active tab keeps an underline that forced colors do not drop', async ({ page }) => {
+    await seite(page, 'navigation');
+    const aktiv = page
+      .getByRole('navigation', { name: 'Hosting' })
+      .getByRole('link', { name: 'Übersicht' });
+    const linie = (el: Element) => getComputedStyle(el).borderBottomWidth;
+    // Normal rendering is untouched: the underline is the box-shadow there.
+    expect(await aktiv.evaluate(linie)).toBe('0px');
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await aktiv.evaluate(linie)).toBe('2px');
+  });
+});
+
 test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {
   test('clicking a tab moves aria-current', async ({ page }) => {
     await seite(page, 'navigation');
