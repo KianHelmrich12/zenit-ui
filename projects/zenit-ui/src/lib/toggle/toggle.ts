@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   forwardRef,
+  inject,
   input,
   model,
   signal,
@@ -13,6 +14,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { FormCheckboxControl } from '@angular/forms/signals';
+import { ZSetting } from './setting';
 
 /**
  * Switches a setting that takes effect without a save button, on a native
@@ -25,9 +27,13 @@ import type { FormCheckboxControl } from '@angular/forms/signals';
  * action.
  *
  * Accessibility: `role="switch"` makes the state readable as on or off. Inside
- * a `z-setting` row the caller points {@link ariaLabelledby} at the `titleId`
- * of the row title; standing alone the toggle carries {@link ariaLabel}.
- * Either attribute is only written when it is not empty. The switch state
+ * a `z-setting` row the switch is named by the row title and described by the
+ * row description without any id wiring: while {@link ariaLabelledby} and
+ * {@link ariaLabel} are both empty it takes the title `id` as
+ * `aria-labelledby`, and while {@link ariaDescribedby} is empty the
+ * description `id` as `aria-describedby`. Explicit inputs always win. Standing
+ * alone the toggle carries {@link ariaLabel}. Each attribute is only written
+ * when it is not empty. The switch state
  * lives directly on the native element, written in an `effect`, so a control
  * that rejects a switch still keeps element and model in sync.
  *
@@ -39,8 +45,8 @@ import type { FormCheckboxControl } from '@angular/forms/signals';
  *
  * @example
  * ```html
- * <z-setting title="PvP" key="pvp" description="Spieler können sich gegenseitig angreifen." titleId="pvp-titel">
- *   <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" ariaDescribedby="pvp-titel-description" />
+ * <z-setting title="PvP" key="pvp" description="Spieler können sich gegenseitig angreifen.">
+ *   <z-toggle [(checked)]="pvp" />
  * </z-setting>
  * ```
  */
@@ -54,8 +60,8 @@ import type { FormCheckboxControl } from '@angular/forms/signals';
       role="switch"
       [disabled]="gesperrt()"
       [attr.aria-label]="ariaLabel() || null"
-      [attr.aria-labelledby]="ariaLabelledby() || null"
-      [attr.aria-describedby]="ariaDescribedby() || null"
+      [attr.aria-labelledby]="beschriftetVon()"
+      [attr.aria-describedby]="beschriebenVon()"
       [attr.aria-invalid]="invalid() && touched() ? 'true' : null"
       (change)="aufAenderung($event)"
       (blur)="beruehrt()"
@@ -90,9 +96,9 @@ export class ZToggle implements ControlValueAccessor, FormCheckboxControl {
   readonly ariaLabel = input('');
 
   /**
-   * `aria-labelledby` of the switch, normally the `titleId` of the surrounding
-   * `z-setting` row. Takes precedence over {@link ariaLabel} in a screen
-   * reader. Empty writes no attribute.
+   * `aria-labelledby` of the switch. Takes precedence over {@link ariaLabel}
+   * in a screen reader. Empty means the title of the surrounding `z-setting`
+   * row while {@link ariaLabel} is empty too, otherwise no attribute.
    *
    * @default ''
    */
@@ -100,8 +106,8 @@ export class ZToggle implements ControlValueAccessor, FormCheckboxControl {
 
   /**
    * `aria-describedby` of the switch: the `id`s of the error or hint sentence
-   * that belongs to it, separated by spaces, for example the description of
-   * the `z-setting` row. Empty writes no attribute.
+   * that belongs to it, separated by spaces. Empty means the description of
+   * the surrounding `z-setting` row, otherwise no attribute.
    *
    * @default ''
    */
@@ -124,6 +130,16 @@ export class ZToggle implements ControlValueAccessor, FormCheckboxControl {
    * @default true
    */
   readonly touched = input(true, { transform: booleanAttribute });
+
+  /** Row around the toggle, which supplies name and description when the inputs are empty. */
+  private readonly zeile = inject(ZSetting, { optional: true });
+
+  protected readonly beschriftetVon = computed(
+    () => this.ariaLabelledby() || (this.ariaLabel() ? null : (this.zeile?.titelId() ?? null)),
+  );
+  protected readonly beschriebenVon = computed(
+    () => this.ariaDescribedby() || (this.zeile?.beschreibungId() ?? null),
+  );
 
   /** Lock coming from forms, independent of the `disabled` input. Either one is enough. */
   private readonly formsGesperrt = signal(false);

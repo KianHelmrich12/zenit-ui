@@ -173,7 +173,7 @@ This is the biggest behavioural change in the list; see section 4.1.
 </z-setting>
 ```
 
-Both implement `ControlValueAccessor`, so `[(ngModel)]` and `[formControl]` keep working unchanged. Neither projects a label of its own: the text comes from `ariaLabel`, or from the surrounding `z-setting` (`title`, `key`, `description`, `titleId`) for a settings row.
+Both implement `ControlValueAccessor`, so `[(ngModel)]` and `[formControl]` keep working unchanged. Neither projects a label of its own: the text comes from `ariaLabel`, or from the surrounding `z-setting` (`title`, `key`, `description`) for a settings row, which a `z-toggle` picks up by itself.
 
 ### 3.7 `mat-slider` → `z-slider`
 
@@ -733,7 +733,7 @@ These are the places where a one-to-one template swap changes what the page actu
 
 - `(change)="f($event.checked)"` becomes `[(checked)]="wert"` plus an `effect`, or `(checkedChange)="f($event)"` where `$event` is the plain boolean.
 - With `ngModel` or a `FormControl` nothing changes; `valueChanges` keeps working.
-- There is no `labelPosition`. The toggle projects no text: use `ariaLabel`, or `ariaLabelledby` pointing at the `titleId` of the surrounding `z-setting`.
+- There is no `labelPosition`. The toggle projects no text: use `ariaLabel`, or put it into a `z-setting` row, whose title names it by itself.
 - The Toggle is `role="switch"`, not `checkbox`, so screen-reader output changes wording.
 
 ### 4.7 Tabs are links first, a tab list second
