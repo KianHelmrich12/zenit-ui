@@ -52,7 +52,7 @@ jobs:
       - run: npm run check:snippets
       # Nothing evaluated at load time references a class declared further down.
       - run: npm run check:order
-      # Selectors, inputs and imports in docs/components/ exist in the library.
+      # Selectors, inputs and imports in docs/ and the package README exist in the library.
       - run: npm run check:docs
       # Relative Markdown links resolve, and the guide index lists every guide.
       - run: npm run check:links
