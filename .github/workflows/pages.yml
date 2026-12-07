@@ -4,7 +4,8 @@
 # the docs, and by hand.
 #
 # One-time setup: Settings → Pages → Build and deployment → Source "GitHub
-# Actions". Without it the deploy job fails with "Pages site not found".
+# Actions". Until then the job "Pages enabled?" finds no Pages site and the
+# build and deploy jobs are skipped with a warning instead of failing main.
 name: Pages
 
 on:
@@ -27,7 +28,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  enabled:
+    name: Pages enabled?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      enabled: ${{ steps.site.outputs.enabled }}
+    steps:
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type > build_type.txt 2> fehler.txt; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Pages site found, build type: $(cat build_type.txt)"
+          elif grep -q 'HTTP 404' fehler.txt; then
+            echo "::warning title=Pages übersprungen::GitHub Pages ist für dieses Repository nicht eingerichtet. Stelle unter Settings → Pages die Quelle auf \"GitHub Actions\", dann baut dieser Workflow die Seite."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            cat fehler.txt
+            exit 1
+          fi
+
   build:
+    needs: enabled
+    if: needs.enabled.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

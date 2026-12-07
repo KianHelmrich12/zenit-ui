@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Pages workflow no longer fails `main` while GitHub Pages is off.** A first job asks for the Pages site; without one, build and deploy are skipped with a warning that names the setting (Settings → Pages → Source "GitHub Actions"). Any other error still fails.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
