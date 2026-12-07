@@ -6,6 +6,7 @@ Ein Release ist ein Merge. Niemand setzt einen Tag von Hand.
 
 1. Notizen unter `## [Unreleased]` in `CHANGELOG.md` schreiben, wie bei jeder Änderung.
 2. `npm run release:vorbereiten -- patch` (oder `minor`, `major`, eine Version wie `0.3.0-rc.1`). Das hebt die Version in `projects/zenit-ui/package.json` und macht aus `[Unreleased]` den Abschnitt `## [<version>] - <heute>`. Ist `[Unreleased]` leer, bricht es ab.
+   Vorabversionen gehen wie bei `npm version`: `npm run release:vorbereiten -- preminor --preid rc` macht aus `0.2.4` die `0.3.0-rc.0` (ebenso `prepatch` und `premajor`), `prerelease` zählt weiter (`0.3.0-rc.0` wird `0.3.0-rc.1`, mit einer anderen `--preid` beginnt es wieder bei `.0`), und `minor` macht aus `0.3.0-rc.1` das fertige `0.3.0` (`patch` und `major` schließen ihre Vorabversion genauso ab). Jeder Kandidat bekommt einen eigenen CHANGELOG-Abschnitt, also vorher Notizen unter `[Unreleased]` schreiben.
 3. Der PR braucht den grünen Check „CI ok“ aus `.github/workflows/ci.yml`; dessen Windows-Job „Playwright (Windows)“ führt `npm run e2e` und `npm run e2e:beispiel` aus. `publish.yml` selbst läuft auf Linux und überspringt die Screenshot-Tests.
 4. Committen, PR nach `main`, mergen.
 5. `.github/workflows/publish.yml` sieht die geänderte Version, prüft und baut alles, veröffentlicht auf npm (`latest`, Vorabversionen als `next`) und legt den Tag `v<version>` und ein GitHub-Release mit dem CHANGELOG-Abschnitt als Text an.
@@ -32,12 +33,12 @@ Consumer ziehen neue Versionen selbst nach: Das Frontend hat dafür `.github/wor
 
 ### Die anderen Workflows
 
-| Workflow | Wann | Was |
-| --- | --- | --- |
-| `ci.yml` | PR, Push nach `main`, Merge-Queue, von Hand | Linux parallel: Lint und Repo-Prüfungen, Changelog-Eintrag (nur PR), Library-Build mit Pack-Prüfung, Unit-Tests mit JUnit und Coverage, Apps mit SSR und API-Referenz. Windows: Playwright. Der Job „CI ok“ fasst alles zusammen. |
-| `pages.yml` | Push nach `main` mit Änderung an Library, Demo oder Doku, von Hand | Demo-App und TypeDoc-Referenz (`/api/`) auf GitHub Pages |
-| `security.yml` | PR, Push nach `main`, montags, von Hand | CodeQL (TypeScript und Workflows), Dependency Review, `npm audit --omit=dev` |
-| `dependabot.yml` | montags | gruppierte Updates für npm und Actions, ohne Angular-Majors |
+| Workflow         | Wann                                                               | Was                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`         | PR, Push nach `main`, Merge-Queue, von Hand                        | Linux parallel: Lint und Repo-Prüfungen, Changelog-Eintrag (nur PR), Library-Build mit Pack-Prüfung, Unit-Tests mit JUnit und Coverage, Apps mit SSR und API-Referenz. Windows: Playwright. Der Job „CI ok“ fasst alles zusammen. |
+| `pages.yml`      | Push nach `main` mit Änderung an Library, Demo oder Doku, von Hand | Demo-App und TypeDoc-Referenz (`/api/`) auf GitHub Pages                                                                                                                                                                          |
+| `security.yml`   | PR, Push nach `main`, montags, von Hand                            | CodeQL (TypeScript und Workflows), Dependency Review, `npm audit --omit=dev`                                                                                                                                                      |
+| `dependabot.yml` | montags                                                            | gruppierte Updates für npm und Actions, ohne Angular-Majors                                                                                                                                                                       |
 
 Coverage-Schwellen stehen in der Konfiguration `ci` des Targets `test` von `zenit-ui` in
 `angular.json` (Anweisungen 95 %, Zweige 93 %, Funktionen 92 %, Zeilen 95 %); darunter ist der
@@ -89,16 +90,16 @@ Eine Version wird nie zweimal veröffentlicht. Ist sie schon in der Registry, br
 
 ### Jobs
 
-| Job | Stage | Wann | Was |
-|---|---|---|---|
-| `lint` | check | immer | `lint`, `lint:css`, `format:check`, `check:themes`, `check:snippets`, `check:order` |
-| `verify-release` | check | Tag | `tools/check-release.mjs`: Tag ist `v` + Version aus `projects/zenit-ui/package.json`, und diese Version gibt es in der Ziel-Registry noch nicht (`npm view`). Kann die Registry nicht befragt werden, ist das ebenfalls rot. |
-| `build-lib` | build | immer | `build:lib` (llms, Library, Schematics), `check:llms`, `check:bundle`; `dist/zenit-ui` als Artefakt |
-| `unit` | test | immer | `ng test zenit-ui`, `ng test beispiel-app`, `test:beispiel:jit`, `test:schematics` |
-| `apps` | test | immer | `ng build ui-demo`, `ng build beispiel-app`, `check:ssr` |
-| `pack` | package | immer | Namen setzen, `npm pack`, `tools/check-pack.mjs` über den Tarball; `pack/*.tgz` als Artefakt |
-| `dry-run` | release | MR | `npm publish --dry-run` des Tarballs gegen die Ziel-Registry |
-| `publish` | release | geschützter Tag `v<semver>` | nach allen Jobs oben: `check-release` noch einmal, dann `npm publish` des geprüften Tarballs |
+| Job              | Stage   | Wann                        | Was                                                                                                                                                                                                                           |
+| ---------------- | ------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint`           | check   | immer                       | `lint`, `lint:css`, `format:check`, `check:themes`, `check:snippets`, `check:order`                                                                                                                                           |
+| `verify-release` | check   | Tag                         | `tools/check-release.mjs`: Tag ist `v` + Version aus `projects/zenit-ui/package.json`, und diese Version gibt es in der Ziel-Registry noch nicht (`npm view`). Kann die Registry nicht befragt werden, ist das ebenfalls rot. |
+| `build-lib`      | build   | immer                       | `build:lib` (llms, Library, Schematics), `check:llms`, `check:bundle`; `dist/zenit-ui` als Artefakt                                                                                                                           |
+| `unit`           | test    | immer                       | `ng test zenit-ui`, `ng test beispiel-app`, `test:beispiel:jit`, `test:schematics`                                                                                                                                            |
+| `apps`           | test    | immer                       | `ng build ui-demo`, `ng build beispiel-app`, `check:ssr`                                                                                                                                                                      |
+| `pack`           | package | immer                       | Namen setzen, `npm pack`, `tools/check-pack.mjs` über den Tarball; `pack/*.tgz` als Artefakt                                                                                                                                  |
+| `dry-run`        | release | MR                          | `npm publish --dry-run` des Tarballs gegen die Ziel-Registry                                                                                                                                                                  |
+| `publish`        | release | geschützter Tag `v<semver>` | nach allen Jobs oben: `check-release` noch einmal, dann `npm publish` des geprüften Tarballs                                                                                                                                  |
 
 `tools/check-pack.mjs` liest den Tarball selbst und bricht ab bei Dateien außerhalb von `fesm2022/`, `types/`, `styles/`, `schematics/`, `llms*.txt`, `package.json` und `README.md`, bei `src/`, Specs, `.ts` außer `.d.ts`, Fixtures, `.npmrc`, `.env`, bei Token-Mustern (GitLab, npm, GitHub, `_authToken`, private Schlüssel), bei falschem Namen oder falscher Version und über 1 MB gepackt oder 4 MB entpackt (0.1.0: 489 kB und 2,0 MB).
 
@@ -108,11 +109,11 @@ Die npm-Konfiguration der Registry-Jobs entsteht im Job in einer temporären Dat
 
 Drei CI/CD-Variablen, alle optional:
 
-| Variable | Standard |
-|---|---|
+| Variable           | Standard                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------- |
 | `NPM_REGISTRY_URL` | `${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/`, die Registry dieses Projekts |
-| `NPM_TOKEN` | `CI_JOB_TOKEN`, aber nur, solange `NPM_REGISTRY_URL` leer ist |
-| `NPM_PACKAGE_NAME` | `@hosting/zenit-ui` (in `.gitlab-ci.yml`) |
+| `NPM_TOKEN`        | `CI_JOB_TOKEN`, aber nur, solange `NPM_REGISTRY_URL` leer ist                            |
+| `NPM_PACKAGE_NAME` | `@hosting/zenit-ui` (in `.gitlab-ci.yml`)                                                |
 
 `NPM_REGISTRY_URL` als protected anlegen, `NPM_TOKEN` als masked und protected und mit dem Umgebungsbereich `npm-registry`. Protected allein reicht nicht: Geschützte Variablen gehen an jeden Job auf einem geschützten Ref, auch an `npm ci`. Die Umgebung `npm-registry` haben nur `verify-release` und `publish`, also sieht nur deren Code das Token. Wer mehr will, schützt die Umgebung zusätzlich (Settings > CI/CD > Protected environments).
 

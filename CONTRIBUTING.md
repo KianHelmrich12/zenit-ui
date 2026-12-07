@@ -174,6 +174,7 @@ The library is published on npmjs.org as `@zenit-hosting/zenit-ui`, and a releas
 
 1. Write the notes under `## [Unreleased]` in `CHANGELOG.md`, as with every change.
 2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops. The release pull request needs no label `kein-changelog`: the changelog gate counts the new version section as the entry.
+   Pre-releases work like `npm version`: `npm run release:vorbereiten -- preminor --preid rc` turns `0.2.4` into `0.3.0-rc.0` (also `prepatch`, `premajor`), `prerelease` counts on (`0.3.0-rc.0` to `0.3.0-rc.1`; with another `--preid` it starts again at `.0`), and `minor` after `0.3.0-rc.1` releases `0.3.0` (`patch` and `major` likewise finish their pre-release). Each candidate gets its own changelog section, so write the notes for it under `[Unreleased]` first.
 3. Wait for the required check "CI ok" of the pull request. The screenshot baselines exist for Windows only: the job "Playwright (Windows)" of `.github/workflows/ci.yml` runs them, `publish.yml` runs on Linux and skips them.
 4. PR to `main`, merge.
 
