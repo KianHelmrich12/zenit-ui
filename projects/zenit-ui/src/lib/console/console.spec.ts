@@ -66,9 +66,16 @@ describe('ZConsole', () => {
     return fixture.nativeElement.querySelector('.z-console__end button');
   }
 
-  function taste(name: string): void {
-    feld().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+  function taste(name: string, extra: KeyboardEventInit = {}): KeyboardEvent {
+    const ereignis = new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      cancelable: true,
+      ...extra,
+    });
+    feld().dispatchEvent(ereignis);
     fixture.detectChanges();
+    return ereignis;
   }
 
   function tippe(text: string): void {
@@ -76,9 +83,9 @@ describe('ZConsole', () => {
   }
 
   /** jsdom has no layout, so the three scroll numbers come from the test. */
-  function scrolle(scrollTop: number): void {
+  function scrolle(scrollTop: number, scrollHeight = 1000): void {
     const el = log();
-    Object.defineProperty(el, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true });
     Object.defineProperty(el, 'clientHeight', { value: 100, configurable: true });
     el.scrollTop = scrollTop;
     el.dispatchEvent(new Event('scroll'));
@@ -218,6 +225,59 @@ describe('ZConsole', () => {
     expect(feld().value).toBe('');
   });
 
+  it('keeps the unsent draft while browsing the history and brings it back', () => {
+    tippe('help');
+    taste('Enter');
+    tippe('whitelist ad');
+
+    taste('ArrowUp');
+    expect(feld().value).toBe('help');
+
+    taste('ArrowDown');
+    expect(feld().value).toBe('whitelist ad');
+  });
+
+  it('starts with an empty draft after a command was sent', () => {
+    tippe('help');
+    taste('Enter');
+    tippe('entwurf');
+    taste('ArrowUp');
+    taste('Enter');
+
+    taste('ArrowUp');
+    taste('ArrowDown');
+
+    expect(host.befehle).toEqual(['help', 'help']);
+    expect(feld().value).toBe('');
+  });
+
+  it('ignores Enter while an input method is composing', () => {
+    tippe('say こんにち');
+    taste('Enter', { isComposing: true });
+
+    expect(host.befehle).toEqual([]);
+    expect(feld().value).toBe('say こんにち');
+  });
+
+  it('ignores the Enter that commits a composition in older Safari (keyCode 229)', () => {
+    tippe('say 你好');
+    taste('Enter', { keyCode: 229 } as KeyboardEventInit);
+
+    expect(host.befehle).toEqual([]);
+    expect(feld().value).toBe('say 你好');
+  });
+
+  it('leaves the arrows to the input method while it is composing', () => {
+    tippe('help');
+    taste('Enter');
+    tippe('かな');
+
+    const ereignis = taste('ArrowUp', { isComposing: true });
+
+    expect(ereignis.defaultPrevented).toBe(false);
+    expect(feld().value).toBe('かな');
+  });
+
   it('leaves the field untouched while the history is empty', () => {
     tippe('halb getippt');
     taste('ArrowUp');
@@ -272,5 +332,41 @@ describe('ZConsole', () => {
     expect(log().scrollTop).toBe(1000);
     expect(endeButton()).toBeNull();
     expect(document.activeElement).toBe(feld());
+  });
+
+  it('focuses the log instead of a disabled input after jumping to the end', () => {
+    host.gesperrt.set(true);
+    fixture.detectChanges();
+    scrolle(0);
+    endeButton()?.focus();
+    endeButton()?.click();
+    fixture.detectChanges();
+
+    expect(endeButton()).toBeNull();
+    expect(document.activeElement).toBe(log());
+  });
+
+  it('hands the focus to the log when the focused end button disappears on scrolling', () => {
+    scrolle(0);
+    endeButton()?.focus();
+
+    scrolle(900);
+
+    expect(endeButton()).toBeNull();
+    expect(document.activeElement).toBe(log());
+  });
+
+  it('hides the end button once the log no longer overflows', () => {
+    scrolle(0);
+    endeButton()?.focus();
+
+    // The lines shrink until nothing is left to scroll; jsdom fires no scroll event.
+    Object.defineProperty(log(), 'scrollHeight', { value: 100, configurable: true });
+    host.zeilen.set([]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(endeButton()).toBeNull();
+    expect(document.activeElement).toBe(log());
   });
 });

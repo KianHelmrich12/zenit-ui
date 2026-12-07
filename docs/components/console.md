@@ -110,6 +110,7 @@ With English labels:
 | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
 | Following   | the log scrolls with every new line                                           | the view sits at the bottom, with four pixels of slack |
 | Scrolled up | the log stays put and the "Zum Ende" button appears between log and input     | scroll the log up                                      |
+| Back at end | the button goes away again, also when the log shrinks until nothing overflows | scroll down, press the button or shorten `lines`       |
 | Empty       | the projected content fills the log area                                      | `lines` is empty                                       |
 | Disabled    | the input is at 45 percent with `cursor: not-allowed`, the log stays readable | `disabled`                                             |
 | Focus       | 2px ring in `focus` on the log region or on the input                         | Tab, `:focus-visible`                                  |
@@ -123,8 +124,14 @@ everything else in `text-muted`.
   keyboard alone.
 - The input is labelled by `inputLabel`; the placeholder is never the label.
 - Enter emits `command`. Arrow Up and Arrow Down walk the commands of this session and suppress the
-  browser's caret movement.
-- Pressing "Zum Ende" scrolls back down and moves focus into the input.
+  browser's caret movement. Text typed but not sent is kept as a draft: Arrow Down past the newest
+  command brings it back.
+- While an input method (IME) is composing, for Japanese or Chinese for example, Enter commits the
+  composition and the arrows pick a candidate; the console neither sends nor walks the history then.
+- Pressing "Zum Ende" scrolls back down and moves focus into the input, or onto the log while the
+  input is disabled, so the focus never stays on the button that disappears.
+- When the button goes away without a click, because the log was scrolled down or no longer
+  overflows, and it had the focus, the focus moves onto the log instead of falling back to the page.
 - The level is a colour, so a warning or an error that matters also belongs in an alert above the
   console.
 
