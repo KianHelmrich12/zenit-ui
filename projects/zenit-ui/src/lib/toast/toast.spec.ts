@@ -388,4 +388,57 @@ describe('ZToast', () => {
     vi.advanceTimersByTime(60_000);
     expect(dienst.toasts()).toHaveLength(0);
   });
+  it('keeps a paused toast past its duration and closes it after the remaining time', () => {
+    dienst.show('Adresse kopiert');
+    const id = dienst.toasts()[0].id;
+
+    vi.advanceTimersByTime(2000);
+    dienst.pausiere(id);
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.advanceTimersByTime(60_000);
+    expect(dienst.toasts()).toHaveLength(1);
+
+    dienst.setzeFort(id);
+    vi.advanceTimersByTime(2999);
+    expect(dienst.toasts()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(dienst.toasts()).toHaveLength(0);
+  });
+
+  it('pauses only once and resumes only a paused toast', () => {
+    const id = dienst.show('Server neu gestartet', { actionLabel: 'Rückgängig' });
+
+    vi.advanceTimersByTime(3000);
+    dienst.pausiere(id);
+    vi.advanceTimersByTime(1000);
+    dienst.pausiere(id);
+    dienst.setzeFort(id);
+    dienst.setzeFort(id);
+    expect(vi.getTimerCount()).toBe(1);
+
+    vi.advanceTimersByTime(4999);
+    expect(dienst.toasts()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(dienst.toasts()).toHaveLength(0);
+  });
+
+  it('leaves a toast with duration 0 and a waiting toast untouched by pause and resume', () => {
+    const stehend = dienst.error('Backup fehlgeschlagen');
+    dienst.pausiere(stehend);
+    dienst.setzeFort(stehend);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(dienst.toasts()).toHaveLength(1);
+  });
+
+  it('closes a paused toast on dismiss and starts no timer when it is resumed later', () => {
+    const id = dienst.show('Adresse kopiert');
+    dienst.pausiere(id);
+
+    dienst.dismiss(id);
+    dienst.setzeFort(id);
+
+    expect(dienst.toasts()).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

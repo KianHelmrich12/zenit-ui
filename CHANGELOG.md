@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Changelog gate.** `tools/check-changelog.mjs` (`npm run check:changelog`) fails a pull request that changes shipped files under `projects/zenit-ui/` without a new line in `CHANGELOG.md`; the label `kein-changelog` skips it.
 - **Project files.** `SECURITY.md`, a pull request template and issue forms for bugs and features.
 - `npm run check:docs` runs `tools/check-docs-examples.mjs` and is part of `npm run check`.
+- **Toasts pause on hover and focus.** While the pointer is over a toast or the focus is inside it, `z-toast-outlet` pauses its timer; once both have left, the toast closes after the time that was left, not after the full duration. Focus moving between the action and the close button of the same toast keeps the pause. Toasts with `duration: 0` are unchanged. This makes the action of a timed toast reachable by keyboard before it disappears (WCAG 2.2.1). No new public API; the markup and classes are those of 0.2.4. Guide: `docs/components/toast.md`.
 
 ### Security
 

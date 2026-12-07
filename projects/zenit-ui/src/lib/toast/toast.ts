@@ -170,6 +170,10 @@ interface Wartend {
 export class ZToast {
   private letzteId = 0;
   private readonly timer = new Map<number, ReturnType<typeof setTimeout>>();
+  /** When the running timer of a toast fires, as `Date.now()` milliseconds. */
+  private readonly ende = new Map<number, number>();
+  /** Remaining milliseconds of a paused toast; its timer is cleared meanwhile. */
+  private readonly pausiert = new Map<number, number>();
   private readonly liste = signal<readonly ZToastItem[]>([]);
   private warteschlange: readonly Wartend[] = [];
   private readonly config = inject(Z_TOAST_CONFIG);
@@ -285,6 +289,8 @@ export class ZToast {
     if (id === undefined) {
       this.timer.forEach((timer) => clearTimeout(timer));
       this.timer.clear();
+      this.ende.clear();
+      this.pausiert.clear();
       this.stehend.clear();
       this.warteschlange = [];
       this.liste.set([]);
@@ -292,10 +298,60 @@ export class ZToast {
     }
     clearTimeout(this.timer.get(id));
     this.timer.delete(id);
+    this.ende.delete(id);
+    this.pausiert.delete(id);
     this.stehend.delete(id);
     this.warteschlange = this.warteschlange.filter((w) => w.toast.id !== id);
     this.liste.update((alt) => alt.filter((t) => t.id !== id));
     this.nachruecken();
+  }
+
+  /**
+   * Stops the timer of a visible toast and keeps the time it has left, so a
+   * toast does not disappear while someone reads it or works in it. Called by
+   * `z-toast-outlet` while the pointer or the focus is inside the toast. A toast
+   * without a timer (`duration: 0`), a waiting one and one that is already
+   * paused stay as they are.
+   *
+   * @internal Wiring between `z-toast-outlet` and the service, not meant to be
+   *   called by applications.
+   * @param id id of the toast.
+   */
+  pausiere(id: number): void {
+    const ende = this.ende.get(id);
+    if (ende === undefined || this.pausiert.has(id)) {
+      return;
+    }
+    clearTimeout(this.timer.get(id));
+    this.timer.delete(id);
+    this.ende.delete(id);
+    this.pausiert.set(id, Math.max(0, ende - Date.now()));
+  }
+
+  /**
+   * Restarts the timer of a paused toast with the time it had left. Without a
+   * pause, for example for a toast with `duration: 0`, nothing happens.
+   *
+   * @internal Wiring between `z-toast-outlet` and the service, not meant to be
+   *   called by applications.
+   * @param id id of the toast.
+   */
+  setzeFort(id: number): void {
+    const rest = this.pausiert.get(id);
+    if (rest === undefined) {
+      return;
+    }
+    this.pausiert.delete(id);
+    this.starteTimer(id, rest);
+  }
+
+  /** Starts the timer that closes a toast after `dauer` milliseconds. */
+  private starteTimer(id: number, dauer: number): void {
+    this.ende.set(id, Date.now() + dauer);
+    this.timer.set(
+      id,
+      setTimeout(() => this.dismiss(id), dauer),
+    );
   }
 
   /**
@@ -324,10 +380,7 @@ export class ZToast {
       this.warteschlange = rest;
       this.liste.update((alt) => [...alt, toast]);
       if (dauer > 0) {
-        this.timer.set(
-          toast.id,
-          setTimeout(() => this.dismiss(toast.id), dauer),
-        );
+        this.starteTimer(toast.id, dauer);
       }
     }
   }

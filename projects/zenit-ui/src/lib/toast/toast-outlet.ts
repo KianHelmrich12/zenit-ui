@@ -36,6 +36,10 @@ import { ZToast, ZToastItem } from './toast';
  * `provideZenitLabels(Z_LABELS_EN)`, and `closeLabel` on this component wins
  * over both. Using the action runs it and closes that toast.
  *
+ * While the pointer is over a toast or the focus is inside it, its timer is
+ * paused, and it restarts with the time that was left once both have gone
+ * (WCAG 2.2.1). A toast with `duration: 0` has no timer and stays as it is.
+ *
  * Both regions are `display: contents`, so the toasts stay the grid items of
  * `.z-toast-outlet`; the `order` bound per toast keeps the visual sequence of
  * the service list (newest at the bottom) across the two regions.
@@ -66,6 +70,10 @@ import { ZToast, ZToastItem } from './toast';
             [class.z-toast--warning]="toast.status === 'warning'"
             [class.z-toast--danger]="toast.status === 'danger'"
             [style.order]="eintrag.reihe"
+            (mouseenter)="zeigerHinein(toast.id)"
+            (mouseleave)="zeigerHinaus(toast.id)"
+            (focusin)="fokusHinein(toast.id)"
+            (focusout)="fokusHinaus(toast.id, $event)"
           >
             @if (toast.icon) {
               <z-icon [name]="toast.icon" />
@@ -141,6 +149,61 @@ export class ZToastOutlet {
       },
     ];
   });
+
+  /** Ids of the toasts the pointer is over. */
+  private readonly unterZeiger = new Set<number>();
+  /** Ids of the toasts the focus is inside. */
+  private readonly mitFokus = new Set<number>();
+
+  protected zeigerHinein(id: number): void {
+    this.aufraeumen();
+    this.unterZeiger.add(id);
+    this.dienst.pausiere(id);
+  }
+
+  protected zeigerHinaus(id: number): void {
+    this.unterZeiger.delete(id);
+    this.fortsetzenWennFrei(id);
+  }
+
+  protected fokusHinein(id: number): void {
+    this.aufraeumen();
+    this.mitFokus.add(id);
+    this.dienst.pausiere(id);
+  }
+
+  /** Focus moving between the two buttons of the same toast keeps the pause. */
+  protected fokusHinaus(id: number, event: FocusEvent): void {
+    const toast = event.currentTarget as HTMLElement | null;
+    const ziel = event.relatedTarget as Node | null;
+    if (toast && ziel && toast.contains(ziel)) {
+      return;
+    }
+    this.mitFokus.delete(id);
+    this.fortsetzenWennFrei(id);
+  }
+
+  /**
+   * Forgets toasts that were closed while the pointer or focus was inside: a
+   * removed element sends no `mouseleave` and not always a `focusout`.
+   */
+  private aufraeumen(): void {
+    const sichtbar = new Set(this.toasts().map((t) => t.id));
+    for (const menge of [this.unterZeiger, this.mitFokus]) {
+      menge.forEach((id) => {
+        if (!sichtbar.has(id)) {
+          menge.delete(id);
+        }
+      });
+    }
+  }
+
+  /** Restarts the timer only when neither the pointer nor the focus is in the toast. */
+  private fortsetzenWennFrei(id: number): void {
+    if (!this.unterZeiger.has(id) && !this.mitFokus.has(id)) {
+      this.dienst.setzeFort(id);
+    }
+  }
 
   protected aufAktion(toast: ZToastItem): void {
     toast.action?.();

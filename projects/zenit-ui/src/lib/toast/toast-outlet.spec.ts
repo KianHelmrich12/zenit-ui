@@ -340,4 +340,89 @@ describe('ZToastOutlet', () => {
       { text: 'Zwei', order: 1 },
     ]);
   });
+  describe('pause', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function feuere(element: Element, typ: string, relatedTarget: Element | null = null): void {
+      const event =
+        typ === 'focusin' || typ === 'focusout'
+          ? new FocusEvent(typ, { bubbles: true, relatedTarget })
+          : new MouseEvent(typ, { bubbles: false });
+      element.dispatchEvent(event);
+      fixture.detectChanges();
+    }
+
+    it('keeps a toast open while the pointer is over it and resumes with the remaining time', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      vi.advanceTimersByTime(4000);
+
+      feuere(toasts()[0], 'mouseenter');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(toasts()[0], 'mouseleave');
+      vi.advanceTimersByTime(999);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('keeps a toast open while the focus is inside, also when it moves between its buttons', () => {
+      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig' }));
+      const toast = toasts()[0];
+      const aktion = toast.querySelector('.z-toast__action') as HTMLElement;
+      const schliessen = toast.querySelector('.z-toast__close') as HTMLElement;
+
+      feuere(aktion, 'focusin');
+      feuere(aktion, 'focusout', schliessen);
+      feuere(schliessen, 'focusin');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(schliessen, 'focusout', document.body);
+      vi.advanceTimersByTime(8000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('stays paused while the pointer has left but the focus is still inside', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      const toast = toasts()[0];
+      const schliessen = toast.querySelector('.z-toast__close') as HTMLElement;
+
+      feuere(toast, 'mouseenter');
+      feuere(schliessen, 'focusin');
+      feuere(toast, 'mouseleave');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(schliessen, 'focusout');
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('closes a paused toast with the close button and leaves no timer behind', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      const toast = toasts()[0];
+
+      feuere(toast, 'mouseenter');
+      (toast.querySelector('.z-toast__close') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(0);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
 });
