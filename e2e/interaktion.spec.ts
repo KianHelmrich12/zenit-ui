@@ -46,6 +46,19 @@ test.describe('Skip link and demo navigation', () => {
       /.*/,
     );
   });
+
+  test('every page has a document title named like its navigation link', async ({ page }) => {
+    await seite(page, 'grundlage');
+    await expect(page).toHaveTitle('Grundlage | zenit-ui Demo');
+    const links = page.getByRole('navigation', { name: 'Demo-Seiten' }).getByRole('link');
+    const namen = await links.allInnerTexts();
+    expect(namen.length).toBeGreaterThan(1);
+
+    for (const name of namen.map((n) => n.trim()).reverse()) {
+      await links.getByText(name, { exact: true }).click();
+      await expect(page).toHaveTitle(`${name} | zenit-ui Demo`);
+    }
+  });
 });
 
 test.describe('Loading button on /grundlage', () => {
