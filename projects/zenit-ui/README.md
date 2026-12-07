@@ -243,7 +243,7 @@ Entries marked "(addition)" are not part of the reference table (`spec/guideline
 | Combobox (addition) | `z-combobox` | `options: ZComboOption[]`, `[(value)]`, `placeholder`, `emptyText`, `inputId`, `ariaLabel`, `ariaLabelledby`, `disabled`, `filterLocally`, `loading`, `allowCustom`, `minQueryLength`, `selectedLabel`, `(queryChange)`; Forms |
 | Wizard (addition) | `z-wizard`, `z-wizard-step`, `[zWizardActions]` | `title`, `summary`, `state: 'done' \| 'current' \| 'locked'`, `headingLevel: 2 \| 3 \| 4`, `editLabel`, `(edit)` on `z-wizard-step`; content is the fields of the step; slot `[zWizardActions]` |
 | Config (addition) | `z-config`, `[zConfigAside]` | none; content is the form column, slot `[zConfigAside]` the sticky right column |
-| StickyBar (addition) | `z-sticky-bar` | `price`, `summary`, `mobileOnly`; content is the button |
+| StickyBar (addition) | `z-sticky-bar` | `price`, `summary`, `mobileOnly`, `announce`; content is the button |
 | IncludedList (addition) | `z-included-list` | `items: string[]` |
 | Disclosure (addition) | `z-disclosure` | `title`, `titleMono`, `summary`, `[(open)]`; content is the body |
 | InputAction (addition) | `z-input-action` | `label`, `ariaLabel`, `actionLabel`, `[(value)]`, `success`, `error`, `loading`, `disabled`, `(action)` with the trimmed value |

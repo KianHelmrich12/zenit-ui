@@ -60,6 +60,12 @@ function miss(dokument: Document): void {
  * in the last one; it triggers the same thing as its twin in the summary. The
  * bar also carries a bulk action in a list ("2 ausgewählt").
  *
+ * `announce` makes `.z-stickybar__price` a polite live region
+ * (`aria-live="polite"`, `aria-atomic="true"`), so a changed count or price is
+ * read out while the focus stays elsewhere, for example on the checkbox of the
+ * row that was just selected. It is off by default, because the `mobileOnly`
+ * bar of a configurator repeats `z-price-summary` and would be heard twice.
+ *
  * @example
  * ```html
  * <z-sticky-bar price="7,74&nbsp;€" summary="Minecraft, 4 GB, alle 30 Tage" mobileOnly>
@@ -70,7 +76,11 @@ function miss(dokument: Document): void {
 @Component({
   selector: 'z-sticky-bar',
   template: `
-    <div class="z-stickybar__price">
+    <div
+      class="z-stickybar__price"
+      [attr.aria-live]="announce() ? 'polite' : null"
+      [attr.aria-atomic]="announce() ? 'true' : null"
+    >
       {{ price() }}
       @if (summary()) {
         <small>{{ summary() }}</small>
@@ -169,4 +179,17 @@ export class ZStickyBar {
    * @default false
    */
   readonly mobileOnly = input(false, { transform: booleanAttribute });
+
+  /**
+   * Reads price and summary out whenever they change, as one polite
+   * announcement: `.z-stickybar__price` gets `aria-live="polite"` and
+   * `aria-atomic="true"` from the first render on, so the first value is not
+   * announced, only later ones. For a bulk action bar, where checking another
+   * row changes the count while the focus stays on that row. Leave it off in a
+   * configurator, where `z-price-summary` already says the same. Boolean
+   * attribute.
+   *
+   * @default false
+   */
+  readonly announce = input(false, { transform: booleanAttribute });
 }
