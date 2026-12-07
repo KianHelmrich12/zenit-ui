@@ -6,7 +6,7 @@ The workspace holds three projects: the library `zenit-ui` (with the `ng add` sc
 
 ```bash
 npm ci                 # install exactly what package-lock.json pins
-npm run check          # everything below except the Playwright runs
+npm run check          # the local gate, the steps are listed below the block
 npm run lint           # ESLint over library, demo and example app
 npm run lint:css       # Stylelint over projects/**/*.css
 npm run format         # Prettier over projects/**/*.{ts,css,html}
@@ -36,9 +36,9 @@ ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
 
-`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics`, `test:tools` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
+`npm run check` runs `check:agents`, `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:docs`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics`, `test:tools` and `format:check`, in this order. `tools/contributing.spec.mjs` (part of `test:tools`) compares this list with `scripts.check` in `package.json`. It has to be green before anything is handed over, and so do the two Playwright runs. `check:changelog` and `docs:api` are not part of it; CI runs them. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
 
-CI runs on `windows-latest`. The reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
+CI (`.github/workflows/ci.yml`) runs the same steps in parallel jobs. On `ubuntu-latest`: "Lint and repo checks" (everything that needs no build, including `format:check` and `test:tools`), "Changelog entry" (pull requests only, see below), "Build library" (`build:lib`, `check:llms`, `check:bundle` and the tarball check `tools/check-pack.mjs`), then on its build "Unit tests" (the `ci` configuration with JUnit and coverage, `test:beispiel:jit`, `test:schematics`) and "Apps and server rendering" (both application builds, `check:ssr`, `docs:api`). Only "Playwright (Windows)" runs on `windows-latest`, with `npm run e2e` and `npm run e2e:beispiel`: the reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
 
 ## Rules
 
