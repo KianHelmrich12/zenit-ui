@@ -30,11 +30,12 @@
     "docs:llms": "node tools/generate-llms.mjs",
     "check:llms": "node tools/generate-llms.mjs --check",
     "release:vorbereiten": "node tools/release-prepare.mjs",
-    "check": "npm run check:agents && npm run lint && npm run lint:css && npm run check:themes && npm run check:snippets && npm run check:docs && npm run check:order && npm run build:lib && npm run check:llms && npm run check:bundle && ng build ui-demo && ng build beispiel-app && npm run check:ssr && ng test zenit-ui --watch=false && ng test beispiel-app --watch=false && npm run test:beispiel:jit && npm run test:schematics && npm run format:check",
+    "check": "npm run check:agents && npm run lint && npm run lint:css && npm run check:themes && npm run check:snippets && npm run check:docs && npm run check:order && npm run check:readme && npm run build:lib && npm run check:llms && npm run check:bundle && ng build ui-demo && ng build beispiel-app && npm run check:ssr && ng test zenit-ui --watch=false && ng test beispiel-app --watch=false && npm run test:beispiel:jit && npm run test:schematics && npm run format:check",
     "design:shot": "node tools/design-shot.mjs",
     "check:docs": "node tools/check-docs-examples.mjs",
     "check:changelog": "node tools/check-changelog.mjs origin/main",
-    "test:ci": "ng test zenit-ui --watch=false --configuration ci"
+    "test:ci": "ng test zenit-ui --watch=false --configuration ci",
+    "check:readme": "node tools/check-readme-api.mjs"
   },
   "private": true,
   "license": "MIT",

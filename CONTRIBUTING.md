@@ -13,6 +13,7 @@ npm run format         # Prettier over projects/**/*.{ts,css,html}
 npm run format:check   # the same as a check, part of npm run check
 npm run build:lib      # library into dist/zenit-ui plus the compiled schematics
 npm run check:order    # source scan: no load-time reference to a class declared further down, no import cycles
+npm run check:readme   # the Component API table of the package README against every public selector, input and output
 npm run check:bundle   # the built bundle loads in plain Node with the JIT compiler, run after build:lib
 npm run check:ssr      # both applications prerender in plain Node, run after build:lib
 npm run check:ssr beispiel-app # only that one
@@ -34,7 +35,7 @@ ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
 
-`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
+`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
 
 CI runs on `windows-latest`. The reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
 
@@ -138,7 +139,7 @@ other two, so it stays as it is.
 3. Put the styles into the matching partial `projects/zenit-ui/src/styles/_<paket>.css`, taken verbatim from the section in `spec/components/bundle.css`. New partials are imported from `zenit-ui.css`.
 4. Add a section to the demo page `projects/ui-demo/src/app/pages/<paket>/` showing the block in every state from `spec/guidelines/15-zustaende.md`: idle, hover, focus, active, disabled, loading, error, empty, success.
 5. Write the unit test next to the source as `<name>.spec.ts` if the block holds state, a value or a calculation. The e2e suite picks up the new demo section automatically; run `npm run e2e:update` once to record its screenshots.
-6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs.
+6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs, and `npm run check:readme` fails until the row names the new selectors and every input, model and output.
 
 ## Review checklist
 

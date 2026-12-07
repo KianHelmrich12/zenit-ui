@@ -54,6 +54,9 @@ jobs:
       - run: npm run check:order
       # Selectors, inputs and imports in docs/components/ exist in the library.
       - run: npm run check:docs
+      # The Component API table of the npm README lists every public selector,
+      # input, model and output, and nothing else.
+      - run: npm run check:readme
 
   # Only in pull requests: a change to the package needs a CHANGELOG entry.
   changelog:

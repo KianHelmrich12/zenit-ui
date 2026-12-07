@@ -1,0 +1,314 @@
+#!/usr/bin/env node
+/**
+ * Checks the "Component API" table of projects/zenit-ui/README.md against the
+ * library source. The README ships to npm, and CONTRIBUTING.md declares that
+ * table binding, so it must not fall behind the code.
+ *
+ * (a) Every selector of a component or directive that the public API exports
+ *     has to appear as a backticked token in the selector cell of a row.
+ * (b) Every input, model and output of such a class has to appear as a
+ *     backticked name (`name`, `name: type`, `[(name)]`, `(name)`) in a row
+ *     whose selector cell names one of its selectors.
+ * (c) Every backticked token in a row that looks like a member has to be a
+ *     member of a class whose selector is in the selector cell of that row, or be listed for that
+ *     row in EXTRAS (config keys and methods of services). Every backticked
+ *     token that looks like a selector has to be a selector of the library.
+ *
+ * Classes the public API does not export (ZConfirmDialog, ZTooltipPanel) need
+ * no row, and a `selector:` inside a doc comment (the `app-theme-switch`
+ * example of ZTheme) is no selector.
+ *
+ * The selector and member regexes are the ones of check-docs-examples.mjs.
+ * Plain Node, no dependencies. Exits non-zero on a mismatch.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const LIB = join(WURZEL, 'projects/zenit-ui/src/lib');
+const PUBLIC_API = join(WURZEL, 'projects/zenit-ui/src/public-api.ts');
+const README = join(WURZEL, 'projects/zenit-ui/README.md');
+
+/**
+ * Backticked names per row (first cell) that are no input of a component in
+ * that row: methods and config keys of a service, or a native attribute the
+ * caller writes. Each one still has to occur in the library source.
+ */
+const EXTRAS = {
+  'SkipLink (addition)': ['href'],
+  Dialog: ['requireLabel', 'cancelLabel'],
+  Toast: [
+    'show',
+    'success',
+    'error',
+    'dismiss',
+    'status',
+    'icon',
+    'actionLabel',
+    'action',
+    'duration',
+    'live',
+  ],
+  Theme: ['schemes', 'accents', 'defaultScheme', 'defaultAccent', 'storageKey', 'target'],
+};
+
+const probleme = [];
+
+/* ---------------------------------------------------------------- sources */
+
+function tsDateien(ordner) {
+  const raus = [];
+  for (const eintrag of readdirSync(ordner)) {
+    const pfad = join(ordner, eintrag);
+    if (statSync(pfad).isDirectory()) {
+      raus.push(...tsDateien(pfad));
+    } else if (eintrag.endsWith('.ts') && !eintrag.endsWith('.spec.ts')) {
+      raus.push(pfad);
+    }
+  }
+  return raus;
+}
+
+/** Body of `export class <name>`, up to the next top-level export. */
+function klassenRumpf(quelle, ab) {
+  const ende = quelle.slice(ab).search(/\nexport (class|function|const|interface|type|abstract) /);
+  return ende === -1 ? quelle.slice(ab) : quelle.slice(ab, ab + ende);
+}
+
+/** True when the offset lies on a comment line (`*` or `//`), e.g. an @example. */
+function inKommentar(quelle, offset) {
+  const zeile = quelle.slice(quelle.lastIndexOf('\n', offset) + 1, offset);
+  return /^\s*(\*|\/\/)/.test(zeile);
+}
+
+/** `{ selektoren: Map<klasse, string[]>, mitglieder: Map<klasse, Set> }`. */
+function leseBibliothek() {
+  const selektoren = new Map();
+  const mitglieder = new Map();
+  for (const datei of tsDateien(LIB)) {
+    const quelle = readFileSync(datei, 'utf8');
+    const selektor = /selector:\s*'([^']+)'/g;
+    let treffer;
+    while ((treffer = selektor.exec(quelle)) !== null) {
+      if (inKommentar(quelle, treffer.index)) {
+        continue;
+      }
+      const nachKlasse = /\nexport class (\w+)/g;
+      nachKlasse.lastIndex = treffer.index;
+      const klasseTreffer = nachKlasse.exec(quelle);
+      if (!klasseTreffer) {
+        continue;
+      }
+      const klasse = klasseTreffer[1];
+      const rumpf = klassenRumpf(quelle, klasseTreffer.index + klasseTreffer[0].length);
+      const namen = mitglieder.get(klasse) ?? new Set();
+      for (const m of rumpf.matchAll(/(\w+)\s*=\s*(input|model|output)(?:\.required)?[(<]/g)) {
+        namen.add(m[1]);
+      }
+      for (const m of rumpf.matchAll(/alias:\s*'([^']+)'/g)) {
+        namen.add(m[1]);
+      }
+      const kopf = quelle.slice(treffer.index, klasseTreffer.index);
+      for (const m of kopf.matchAll(/(?:inputs|outputs):\s*\[([^\]]*)\]/g)) {
+        for (const eintrag of m[1].matchAll(/'([^']+)'/g)) {
+          namen.add(eintrag[1].split(':').pop().trim());
+        }
+      }
+      mitglieder.set(klasse, namen);
+      const teile = treffer[1].split(',').map((t) => t.trim());
+      selektoren.set(klasse, [...(selektoren.get(klasse) ?? []), ...teile]);
+    }
+  }
+  return { selektoren, mitglieder };
+}
+
+/** Every identifier the public API exports, by following the barrels. */
+function leseExporte() {
+  const raus = new Set();
+  const gesehen = new Set();
+  const aufloesen = (basis, spez) => {
+    const roh = resolve(dirname(basis), spez);
+    for (const kandidat of [`${roh}.ts`, join(roh, 'index.ts')]) {
+      try {
+        if (statSync(kandidat).isFile()) {
+          return kandidat;
+        }
+      } catch {
+        /* next candidate */
+      }
+    }
+    return null;
+  };
+  const gehe = (datei) => {
+    if (gesehen.has(datei)) {
+      return;
+    }
+    gesehen.add(datei);
+    const quelle = readFileSync(datei, 'utf8');
+    for (const m of quelle.matchAll(/export\s+\*\s+from\s+'([^']+)'/g)) {
+      const ziel = aufloesen(datei, m[1]);
+      if (ziel) {
+        gehe(ziel);
+      }
+    }
+    for (const m of quelle.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}\s*from\s+'([^']+)'/g)) {
+      for (const name of m[1].split(',')) {
+        const sauber = name.replace(/^\s*type\s+/, '').trim();
+        if (sauber) {
+          raus.add(
+            sauber
+              .split(/\s+as\s+/)
+              .pop()
+              .trim(),
+          );
+        }
+      }
+    }
+    for (const m of quelle.matchAll(
+      /export\s+(?:declare\s+)?(?:abstract\s+)?(?:class|interface|type|const|function|enum)\s+(\w+)/g,
+    )) {
+      raus.add(m[1]);
+    }
+  };
+  gehe(PUBLIC_API);
+  return raus;
+}
+
+/* ------------------------------------------------------------------ README */
+
+/**
+ * Rows of the table below "## Component API" as `{ name, selektoren, tokens }`:
+ * the backticked tokens of the selector cell, and of selector and API cell.
+ */
+function leseTabelle() {
+  const text = readFileSync(README, 'utf8');
+  const start = text.indexOf('\n## Component API');
+  if (start === -1) {
+    probleme.push('README has no section "## Component API"');
+    return [];
+  }
+  const rest = text.slice(start + 1);
+  const ende = rest.indexOf('\n## ');
+  const abschnitt = ende === -1 ? rest : rest.slice(0, ende);
+  const raus = [];
+  for (const zeile of abschnitt.split('\n')) {
+    if (!zeile.startsWith('| ') || /^\| (Component|---)/.test(zeile)) {
+      continue;
+    }
+    // `\|` inside a cell is an escaped pipe, not a cell border.
+    const zellen = zeile
+      .replace(/\\\|/g, '\u0000')
+      .split('|')
+      .map((z) => z.replace(/\u0000/g, '|').trim());
+    const backticks = (zelle) => [...zelle.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
+    raus.push({
+      name: zellen[1],
+      selektoren: backticks(zellen[2] ?? ''),
+      tokens: backticks(zellen.slice(2).join(' ')),
+    });
+  }
+  return raus;
+}
+
+/** `name`, `name: type`, `[(name)]` and `(name)` give `name`; anything else null. */
+function mitgliedsName(token) {
+  const m = token.match(/^(?:\[\(|\()?([a-z][A-Za-z0-9]*)(?:\)\]|\))?(?:\s*:.*)?$/s);
+  return m ? m[1] : null;
+}
+
+function siehtAusWieSelektor(token) {
+  return /^z-[a-z-]+$/.test(token) || /^[a-z]*\[z[A-Z]\w*\]$/.test(token);
+}
+
+/* ------------------------------------------------------------------- check */
+
+const { selektoren, mitglieder } = leseBibliothek();
+const exporte = leseExporte();
+const zeilen = leseTabelle();
+const alleSelektoren = new Set([...selektoren.values()].flat());
+const quelltext = tsDateien(LIB)
+  .map((d) => readFileSync(d, 'utf8'))
+  .join('\n');
+
+const oeffentlich = [...selektoren.keys()].filter((k) => exporte.has(k));
+
+let geprueft = 0;
+for (const klasse of oeffentlich.sort()) {
+  const eigene = selektoren.get(klasse);
+  const treffer = zeilen.filter((z) => eigene.some((s) => z.selektoren.includes(s)));
+  // A slot or marker directive without members may be named anywhere in its
+  // row ("slot `[zPanelActions]`"); a class with an API needs the selector cell.
+  const ohneApi = mitglieder.get(klasse).size === 0;
+  for (const s of eigene) {
+    geprueft++;
+    const zelle = (z) => (ohneApi ? z.tokens : z.selektoren);
+    if (!zeilen.some((z) => zelle(z).includes(s))) {
+      probleme.push(
+        `${klasse}: selector \`${s}\` is in ${ohneApi ? 'no row' : 'the selector cell of no row'}`,
+      );
+    }
+  }
+  if (treffer.length === 0) {
+    continue;
+  }
+  const genannt = new Set(treffer.flatMap((z) => z.tokens.map(mitgliedsName).filter(Boolean)));
+  for (const name of mitglieder.get(klasse)) {
+    geprueft++;
+    if (!genannt.has(name)) {
+      probleme.push(`${klasse}: \`${name}\` is missing in the row "${treffer[0].name}"`);
+    }
+  }
+}
+
+for (const zeile of zeilen) {
+  const klassen = oeffentlich.filter((k) =>
+    selektoren.get(k).some((s) => zeile.selektoren.includes(s)),
+  );
+  const erlaubt = new Set(klassen.flatMap((k) => [...mitglieder.get(k)]));
+  const extras = EXTRAS[zeile.name] ?? [];
+  for (const token of zeile.tokens) {
+    if (siehtAusWieSelektor(token)) {
+      geprueft++;
+      if (!alleSelektoren.has(token)) {
+        probleme.push(`row "${zeile.name}": \`${token}\` is no selector of the library`);
+      }
+      continue;
+    }
+    const name = mitgliedsName(token);
+    if (!name || erlaubt.has(name) || extras.includes(name)) {
+      continue;
+    }
+    // A model() is two-way bindable, so `[(x)]` and `xChange` are both fine.
+    if (name.endsWith('Change') && erlaubt.has(name.slice(0, -'Change'.length))) {
+      continue;
+    }
+    geprueft++;
+    probleme.push(
+      `row "${zeile.name}": \`${token}\` is no input, model or output of ${klassen.join(', ') || 'a selector in this row'}`,
+    );
+  }
+  for (const name of extras) {
+    if (!zeile.tokens.some((t) => mitgliedsName(t) === name)) {
+      probleme.push(`EXTRAS of "${zeile.name}": \`${name}\` no longer appears in the row`);
+    } else if (!new RegExp(`\\b${name}\\b`).test(quelltext)) {
+      probleme.push(`EXTRAS of "${zeile.name}": \`${name}\` occurs nowhere in the library`);
+    }
+  }
+}
+for (const name of Object.keys(EXTRAS)) {
+  if (!zeilen.some((z) => z.name === name)) {
+    probleme.push(`EXTRAS: there is no row "${name}"`);
+  }
+}
+
+if (probleme.length > 0) {
+  console.error(`README API table: ${probleme.length} problem(s)\n`);
+  for (const p of probleme) {
+    console.error(`  ${p}`);
+  }
+  process.exit(1);
+}
+console.log(
+  `README API table: ${zeilen.length} rows, ${oeffentlich.length} public classes, ${geprueft} names checked, all in sync.`,
+);
