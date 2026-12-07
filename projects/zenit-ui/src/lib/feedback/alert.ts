@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, Directive, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, Directive, input } from '@angular/core';
 import { ZIcon } from '../icon';
+import { injectZLabels } from '../labels';
 
 /**
  * Status of an alert. `neutral` is a plain note, `info` a hint, `success` a
  * finished operation, `warning` something the customer should act on soon, and
  * `danger` something that failed. The color only covers the surface and the
- * icon.
+ * icon; screen readers hear the status as a word before the text.
  */
 export type ZAlertStatus = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -33,11 +34,16 @@ export class ZAlertAction {}
  * `--success`, `--warning`, `--danger`, an optional leading `z-icon`, a
  * `div.z-alert__text` with `span.z-alert__title` and `span.z-alert__body`
  * around the projected content, and the projected `[zAlertAction]` element.
+ * For every status except `neutral` the first child of `div.z-alert__text` is
+ * a `span.z-visually-hidden` with the status word and a colon.
  *
  * Accessibility: an alert is static page content and not a live region. What
  * arrives while the page is being read is announced by a toast with
  * `role="alert"`. The native `title` attribute is suppressed so the browser
- * does not show its own tooltip for the title input.
+ * does not show its own tooltip for the title input. The status is read as a
+ * word before the text, "Fehler: Installation fehlgeschlagen", from the label
+ * registry keys `statusInfo`, `statusSuccess`, `statusWarning` and
+ * `statusDanger`, so it does not rest on the colour alone.
  *
  * @example
  * ```html
@@ -55,6 +61,9 @@ export class ZAlertAction {}
       <z-icon [name]="icon()" />
     }
     <div class="z-alert__text">
+      @if (statusWort(); as wort) {
+        <span class="z-visually-hidden">{{ wort }}: </span>
+      }
       @if (title()) {
         <span class="z-alert__title">{{ title() }}</span>
       }
@@ -96,4 +105,22 @@ export class ZAlert {
    * @default ''
    */
   readonly icon = input('');
+
+  private readonly labels = injectZLabels();
+
+  /** Visually hidden word for the status, empty for `neutral`. */
+  protected readonly statusWort = computed(() => {
+    switch (this.status()) {
+      case 'info':
+        return this.labels.statusInfo;
+      case 'success':
+        return this.labels.statusSuccess;
+      case 'warning':
+        return this.labels.statusWarning;
+      case 'danger':
+        return this.labels.statusDanger;
+      default:
+        return '';
+    }
+  });
 }

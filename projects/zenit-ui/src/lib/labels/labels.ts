@@ -85,6 +85,21 @@ export interface ZLabels {
   /** `aria-label` of the close button on every toast in `z-toast-outlet`. */
   toastClose: string;
 
+  /**
+   * Visually hidden word before the text of a `z-alert` or toast with status
+   * `info`, read as "Hinweis: …", so the status is not only the colour.
+   */
+  statusInfo: string;
+
+  /** Visually hidden word for status `success`, see {@link ZLabels.statusInfo}. */
+  statusSuccess: string;
+
+  /** Visually hidden word for status `warning`, see {@link ZLabels.statusInfo}. */
+  statusWarning: string;
+
+  /** Visually hidden word for status `danger`, see {@link ZLabels.statusInfo}. */
+  statusDanger: string;
+
   /** Accessible name of the scrollable region `z-table-container`. */
   tableRegion: string;
 
@@ -310,6 +325,10 @@ export const Z_LABELS_DE = {
   consoleError: 'Fehler',
   headerMenu: 'Menü',
   toastClose: 'Schließen',
+  statusInfo: 'Hinweis',
+  statusSuccess: 'Erfolg',
+  statusWarning: 'Warnung',
+  statusDanger: 'Fehler',
   tableRegion: 'Tabelle, seitlich scrollbar',
   sortAscending: (column) => `${column}, aufsteigend sortiert`,
   sortDescending: (column) => `${column}, absteigend sortiert`,
@@ -369,6 +388,10 @@ export const Z_LABELS_EN = {
   consoleError: 'Error',
   headerMenu: 'Menu',
   toastClose: 'Close',
+  statusInfo: 'Info',
+  statusSuccess: 'Success',
+  statusWarning: 'Warning',
+  statusDanger: 'Error',
   tableRegion: 'Table, scrollable horizontally',
   sortAscending: (column) => `${column}, sorted ascending`,
   sortDescending: (column) => `${column}, sorted descending`,

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Z_LABELS, Z_LABELS_EN } from '../labels';
 import { ZAlert, ZAlertAction, ZAlertStatus } from './alert';
 
 @Component({
@@ -28,6 +29,14 @@ class AlertHost {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class AktionHost {}
+
+@Component({
+  imports: [ZAlert],
+  template: `<z-alert status="danger" title="Backup failed">The disk is full.</z-alert>`,
+  providers: [{ provide: Z_LABELS, useValue: Z_LABELS_EN }],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class EnglischHost {}
 
 describe('ZAlert', () => {
   it('carries z-alert and no modifier for neutral', () => {
@@ -91,6 +100,42 @@ describe('ZAlert', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('z-icon').textContent.trim()).toBe('warning');
+  });
+
+  it('reads the status as a hidden word before the title, and none for neutral', () => {
+    const fixture = TestBed.createComponent(AlertHost);
+    fixture.componentInstance.titel.set('Installation fehlgeschlagen');
+    fixture.detectChanges();
+    const text = (): HTMLElement => fixture.nativeElement.querySelector('.z-alert__text');
+
+    expect(text().querySelector('.z-visually-hidden')).toBeNull();
+
+    const woerter: [ZAlertStatus, string][] = [
+      ['info', 'Hinweis'],
+      ['success', 'Erfolg'],
+      ['warning', 'Warnung'],
+      ['danger', 'Fehler'],
+    ];
+    for (const [status, wort] of woerter) {
+      fixture.componentInstance.status.set(status);
+      fixture.detectChanges();
+      const erstes = text().firstElementChild;
+
+      expect(erstes?.classList.contains('z-visually-hidden')).toBe(true);
+      expect(erstes?.textContent).toBe(`${wort}: `);
+      expect(text().textContent?.trim().startsWith(`${wort}: Installation fehlgeschlagen`)).toBe(
+        true,
+      );
+    }
+  });
+
+  it('takes the status word from the label registry', () => {
+    const fixture = TestBed.createComponent(EnglischHost);
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('.z-alert__text .z-visually-hidden').textContent,
+    ).toBe('Error: ');
   });
 
   it('carries no role on the host', () => {

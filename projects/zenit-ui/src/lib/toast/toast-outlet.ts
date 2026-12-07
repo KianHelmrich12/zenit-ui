@@ -25,7 +25,9 @@ import { ZToast, ZToastItem } from './toast';
  * Without a title the text is a bare `span`, as it has always been. With a
  * title the two lines share one column: `div.z-toast__text` with
  * `span.z-toast__title` above `span.z-toast__body`, the same structure as
- * `z-alert`.
+ * `z-alert`. For every status except `neutral` the text starts with a
+ * `span.z-visually-hidden` holding the status word and a colon: the first
+ * child of `div.z-toast__text`, or of the bare `span`.
  *
  * Accessibility: a screen reader announces a change *inside* an existing live
  * region, not a region that appears together with its content. The outlet
@@ -33,7 +35,10 @@ import { ZToast, ZToastItem } from './toast';
  * into the matching one: `role="status"` with `aria-live="polite"` for neutral,
  * info, success and warning, `role="alert"` with `aria-live="assertive"` for
  * danger, because only a failure is worth interrupting for. The option `live`
- * of a toast overrides that, for example to announce a warning assertively. The toast
+ * of a toast overrides that, for example to announce a warning assertively.
+ * The status word comes first, so a screen reader announces "Fehler: Backup
+ * fehlgeschlagen" and not only the sentence; it comes from the label registry
+ * keys `statusInfo`, `statusSuccess`, `statusWarning` and `statusDanger`. The toast
  * elements carry no `role` of their own, because a live region nested in a live
  * region is announced twice. Both regions set `aria-atomic="false"`, which
  * overrides the `true` implied by `status` and `alert`: with up to three toasts
@@ -96,11 +101,15 @@ import { ZToast, ZToastItem } from './toast';
             }
             @if (toast.title) {
               <div class="z-toast__text">
+                @if (statusWort(toast); as wort) {
+                  <span class="z-visually-hidden">{{ wort }}: </span>
+                }
                 <span class="z-toast__title">{{ toast.title }}</span>
                 <span class="z-toast__body">{{ toast.text }}</span>
               </div>
             } @else {
-              <span>{{ toast.text }}</span>
+              <!-- prettier-ignore -->
+              <span>@if (statusWort(toast); as wort) {<span class="z-visually-hidden">{{ wort }}: </span>}{{ toast.text }}</span>
             }
             @if (toast.actionLabel) {
               <button type="button" class="z-toast__action" (click)="aufAktion(toast, $event)">
@@ -139,6 +148,22 @@ export class ZToastOutlet {
 
   protected readonly schliessenText = computed(() => this.closeLabel() ?? this.labels.toastClose);
   protected readonly dienst = inject(ZToast);
+
+  /** Visually hidden word for the status of a toast, empty for `neutral`. */
+  protected statusWort(toast: ZToastItem): string {
+    switch (toast.status) {
+      case 'info':
+        return this.labels.statusInfo;
+      case 'success':
+        return this.labels.statusSuccess;
+      case 'warning':
+        return this.labels.statusWarning;
+      case 'danger':
+        return this.labels.statusDanger;
+      default:
+        return '';
+    }
+  }
   protected readonly toasts = this.dienst.toasts;
 
   /**

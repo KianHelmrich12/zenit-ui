@@ -89,6 +89,37 @@ describe('ZToastOutlet', () => {
     expect(toast.textContent).toContain('Adresse kopiert');
   });
 
+  it('starts the text with a hidden status word, and none for neutral', () => {
+    zeige(() => {
+      dienst.show('Adresse kopiert');
+      dienst.info('Wartung um 03:00');
+      dienst.success('Eigenschaften gespeichert');
+    });
+    const woerter = toasts().map(
+      (toast) => toast.querySelector('.z-visually-hidden')?.textContent ?? null,
+    );
+
+    expect(woerter).toEqual([null, 'Hinweis: ', 'Erfolg: ']);
+    expect(toasts()[2].textContent).toContain('Erfolg: Eigenschaften gespeichert');
+  });
+
+  it('starts a warning with "Warnung:"', () => {
+    zeige(() => dienst.warning('Speicher zu 95\u00a0% belegt'));
+
+    expect(toasts()[0].querySelector('.z-visually-hidden')?.textContent).toBe('Warnung: ');
+  });
+
+  it('announces a danger toast with title as "Fehler:" before the title', () => {
+    zeige(() =>
+      dienst.error('Speicher voll. Lösche alte Backups.', { title: 'Backup fehlgeschlagen' }),
+    );
+    const spalte = toasts()[0].querySelector('.z-toast__text');
+
+    expect(spalte?.firstElementChild?.classList.contains('z-visually-hidden')).toBe(true);
+    expect(spalte?.textContent?.trim().startsWith('Fehler: Backup fehlgeschlagen')).toBe(true);
+    expect(toasts()[0].parentElement).toBe(bereiche()[1]);
+  });
+
   it('renders success with z-toast--success into the polite region', () => {
     zeige(() => dienst.success('Eigenschaften gespeichert'));
     const toast = toasts()[0];
@@ -135,8 +166,9 @@ describe('ZToastOutlet', () => {
     expect(spalte?.querySelector('.z-toast__body')?.textContent?.trim()).toBe(
       'Der Host wird für etwa 15 Minuten neu gestartet',
     );
-    // Title first, message below it.
+    // The hidden status word, then the title, the message below it.
     expect(Array.from(spalte?.children ?? []).map((kind) => kind.className)).toEqual([
+      'z-visually-hidden',
       'z-toast__title',
       'z-toast__body',
     ]);
@@ -281,6 +313,17 @@ describe('ZToastOutlet', () => {
     expect(mitEingabe.getAttribute('aria-label')).toBe('Meldung schließen');
   });
 
+  it('takes the status word from the registry', () => {
+    const eigenes = TestBed.createComponent(RegistryHost);
+    eigenes.detectChanges();
+    TestBed.inject(ZToast).error('Backup failed');
+    eigenes.detectChanges();
+
+    expect(eigenes.nativeElement.querySelector('.z-toast .z-visually-hidden')?.textContent).toBe(
+      'Error: ',
+    );
+  });
+
   it('lets closeLabel override the aria-label', () => {
     const eigenes = TestBed.createComponent(EigenesLabelHost);
     eigenes.detectChanges();
@@ -337,7 +380,7 @@ describe('ZToastOutlet', () => {
     expect(nachDom).toEqual([
       { text: 'Eins', order: 0 },
       { text: 'Drei', order: 2 },
-      { text: 'Zwei', order: 1 },
+      { text: 'Fehler: Zwei', order: 1 },
     ]);
   });
   describe('pause', () => {

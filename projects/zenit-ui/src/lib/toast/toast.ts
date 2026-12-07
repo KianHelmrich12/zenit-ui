@@ -15,7 +15,9 @@ import {
  * announced politely, unless {@link ZToastOptions.live} says otherwise.
  *
  * The status is never the colour alone: the toast text itself says what
- * happened, so a colour-blind reader and a screen reader get the same message.
+ * happened, and for every status but `neutral` the outlet reads a status word
+ * before it ("Fehler: …"), so a colour-blind reader and a screen reader get
+ * the same message.
  */
 export type ZToastStatus = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 

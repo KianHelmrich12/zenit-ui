@@ -214,6 +214,11 @@ gone.
   that is when it enters the live region.
 - A standing toast is never closed to make room, so its action stays reachable by keyboard until the
   customer closes it or uses it.
+- Every toast with a status other than `neutral` starts with a visually hidden status word and a
+  colon, so the live region announces "Fehler: Backup fehlgeschlagen" and not only the sentence.
+  The words come from the label registry: `statusInfo` (`Hinweis`), `statusSuccess` (`Erfolg`),
+  `statusWarning` (`Warnung`) and `statusDanger` (`Fehler`), in English with
+  `provideZenitLabels(Z_LABELS_EN)`. See [Labels](../labels.md).
 - A title is read before the message, because both stand in the same live region and the title comes
   first in the dom. It needs no heading role; a toast is not a section of the page.
 - The close button has an `aria-label` from `closeLabel`, with a German default that can be
