@@ -69,6 +69,41 @@ describe('jobLines and checkCommands', () => {
   });
 });
 
+// The Windows job of ci.yml runs these configs and uploads playwright-report/ and
+// test-results/ when it fails. Without forbidOnly a committed test.only runs one test
+// green; without the HTML reporter and a trace the artifact holds only screenshot diffs.
+describe('Playwright configs in CI', () => {
+  const configs = [
+    'playwright.config.ts',
+    'playwright.interaktion.config.ts',
+    'playwright.beispiel.config.ts',
+  ];
+  const ci = read('.github/workflows/ci.yml');
+
+  for (const config of configs) {
+    const source = read(config);
+
+    it(`${config} forbids test.only in CI`, () => {
+      expect(source).toMatch(/^\s*forbidOnly:\s*!!process\.env\[['"]CI['"]\],?\s*$/m);
+    });
+
+    it(`${config} writes an HTML report and keeps traces of failures in CI`, () => {
+      expect(source).toMatch(/\['html',\s*\{[^}]*open:\s*'never'/);
+      expect(source).toMatch(/trace:\s*process\.env\[['"]CI['"]\]\s*\?\s*'retain-on-failure'/);
+    });
+  }
+
+  it('gives every config its own report folder below the uploaded one', () => {
+    const folders = configs.map(
+      (config) => /outputFolder:\s*'([^']+)'/.exec(read(config))?.[1] ?? config,
+    );
+    for (const folder of folders) expect(folder).toMatch(/^playwright-report\/[\w-]+$/);
+    expect(new Set(folders).size).toBe(configs.length);
+    expect(ci).toMatch(/^\s+playwright-report\/$/m);
+    expect(ci).toMatch(/^\s+test-results\/$/m);
+  });
+});
+
 describe('publish.yml runs the checks of ci.yml', () => {
   const ci = read('.github/workflows/ci.yml');
   const publish = checkCommands(jobLines(read('.github/workflows/publish.yml'), 'publish') ?? []);
