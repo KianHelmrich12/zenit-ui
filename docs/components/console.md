@@ -67,6 +67,10 @@ function sende(befehl: string): void {
 }
 ```
 
+The log tracks its lines by object identity, so a new line renders one new element and the others
+stay as they are. Keep the line objects when you update the list, as `slice` does, instead of
+mapping fresh objects from your data each time, and don't put the same object into the list twice.
+
 A stopped server: the input is disabled and the log shows the empty state with its action:
 
 ```html

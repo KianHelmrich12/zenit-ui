@@ -84,7 +84,7 @@ export interface ZConsoleLine {
       [attr.aria-live]="announce() ? 'polite' : 'off'"
       [attr.aria-label]="logText()"
       (scroll)="aufScroll()"
-    >@for (zeile of lines(); track $index; let letzte = $last) {<span
+    >@for (zeile of lines(); track zeile; let letzte = $last) {<span
         [class.z-log--warn]="zeile.level === 'warn'"
         [class.z-log--error]="zeile.level === 'error'"
         [class.z-log--cmd]="zeile.level === 'cmd'"

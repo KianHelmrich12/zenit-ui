@@ -153,6 +153,28 @@ describe('ZConsole', () => {
     expect(zeilen[3].textContent?.endsWith('\n')).toBe(false);
   });
 
+  it('keeps the spans of surviving lines when a capped list drops its oldest line', () => {
+    const vorher = Array.from(log().querySelectorAll(':scope > span'));
+    const neu: ZConsoleLine = { time: '[12:08:00]', text: 'Saved the game' };
+
+    host.zeilen.update((alt) => [...alt.slice(-3), neu]);
+    fixture.detectChanges();
+    const nachher = Array.from(log().querySelectorAll(':scope > span'));
+
+    expect(nachher).toHaveLength(4);
+    expect(vorher[0].isConnected).toBe(false);
+    nachher.slice(0, 3).forEach((zeile, i) => expect(zeile).toBe(vorher[i + 1]));
+    expect(vorher).not.toContain(nachher[3]);
+    expect(nachher.map((zeile) => zeile.className)).toEqual([
+      'z-log--warn',
+      'z-log--error',
+      'z-log--cmd',
+      '',
+    ]);
+    expect(nachher[2].textContent?.endsWith('\n')).toBe(true);
+    expect(nachher[3].textContent).toBe('[12:08:00] Saved the game');
+  });
+
   it('takes its texts from the label registry, and an own input still wins', () => {
     const eigenes = TestBed.createComponent(RegistryHost);
     eigenes.detectChanges();
