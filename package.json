@@ -30,8 +30,11 @@
     "docs:llms": "node tools/generate-llms.mjs",
     "check:llms": "node tools/generate-llms.mjs --check",
     "release:vorbereiten": "node tools/release-prepare.mjs",
-    "check": "npm run check:agents && npm run lint && npm run lint:css && npm run check:themes && npm run check:snippets && npm run check:order && npm run build:lib && npm run check:llms && npm run check:bundle && ng build ui-demo && ng build beispiel-app && npm run check:ssr && ng test zenit-ui --watch=false && ng test beispiel-app --watch=false && npm run test:beispiel:jit && npm run test:schematics && npm run format:check",
-    "design:shot": "node tools/design-shot.mjs"
+    "check": "npm run check:agents && npm run lint && npm run lint:css && npm run check:themes && npm run check:snippets && npm run check:docs && npm run check:order && npm run build:lib && npm run check:llms && npm run check:bundle && ng build ui-demo && ng build beispiel-app && npm run check:ssr && ng test zenit-ui --watch=false && ng test beispiel-app --watch=false && npm run test:beispiel:jit && npm run test:schematics && npm run format:check",
+    "design:shot": "node tools/design-shot.mjs",
+    "check:docs": "node tools/check-docs-examples.mjs",
+    "check:changelog": "node tools/check-changelog.mjs origin/main",
+    "test:ci": "ng test zenit-ui --watch=false --configuration ci"
   },
   "private": true,
   "license": "MIT",
@@ -59,6 +62,7 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/space-grotesk": "^5.3.0",
     "@playwright/test": "^1.63.0",
+    "@vitest/coverage-v8": "^4.1.11",
     "angular-eslint": "22.5.0",
     "eslint": "^10.9.1",
     "jsdom": "^28.0.0",

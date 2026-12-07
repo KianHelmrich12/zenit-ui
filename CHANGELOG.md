@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Package metadata.** The manifest of `@zenit-hosting/zenit-ui` now carries `description`, `keywords`, `repository` (with `directory`), `homepage`, `bugs` and `engines.node` (`^22.22.3 || >=24.15.0`, what Angular 22 needs). npmjs.org links the repository and issues, and `repository.url` is what npm provenance checks.
+- **npm provenance.** `.github/workflows/publish.yml` publishes with `--provenance`; npmjs.org shows the commit and the workflow run that built each version.
+- **GitHub workflows.** `ci.yml` runs on Linux in parallel jobs (checks, build with tarball check, unit tests, apps with server rendering) plus Playwright on Windows, cancels superseded runs and ends in one required check "CI ok". New: `pages.yml` puts the demo application and the API reference on GitHub Pages; `security.yml` runs CodeQL, Dependency Review and `npm audit --omit=dev` on pull requests and weekly; `.github/dependabot.yml` groups npm and Actions updates.
+- **Test reports and coverage.** The `ci` configuration of the `test` targets writes JUnit to `reports/junit/` and, for the library, Cobertura and HTML coverage to `coverage/zenit-ui/` with thresholds (statements 95 %, branches 93 %, functions 92 %, lines 95 %; currently 97,2 %, 95,7 %, 94,3 %, 97,6 %). `npm run test:ci` runs it locally, `tools/coverage-summary.mjs` writes the per-folder table into the job summary. Needs the new dev dependency `@vitest/coverage-v8`.
+- **Changelog gate.** `tools/check-changelog.mjs` (`npm run check:changelog`) fails a pull request that changes shipped files under `projects/zenit-ui/` without a new line in `CHANGELOG.md`; the label `kein-changelog` skips it.
+- **Project files.** `SECURITY.md`, a pull request template and issue forms for bugs and features.
+- `npm run check:docs` runs `tools/check-docs-examples.mjs` and is part of `npm run check`.
+
+### Fixed
+
+- **`npm run check` in a fresh clone.** `tools/check-agents.mjs` reported `projects/zenit-ui/llms/` as missing before the first library build, so `npm run check` failed at its first step on every clean checkout. Paths that git ignores count as generated and are no longer reported.
+- `docs/veroeffentlichen.md` said that the screenshot tests run in no CI; the Windows job of `ci.yml` runs them.
+
 ## [0.2.4] - 2026-11-16
 
 ### Added

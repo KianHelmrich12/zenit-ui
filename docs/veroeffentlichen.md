@@ -6,7 +6,7 @@ Ein Release ist ein Merge. Niemand setzt einen Tag von Hand.
 
 1. Notizen unter `## [Unreleased]` in `CHANGELOG.md` schreiben, wie bei jeder Änderung.
 2. `npm run release:vorbereiten -- patch` (oder `minor`, `major`, eine Version wie `0.3.0-rc.1`). Das hebt die Version in `projects/zenit-ui/package.json` und macht aus `[Unreleased]` den Abschnitt `## [<version>] - <heute>`. Ist `[Unreleased]` leer, bricht es ab.
-3. Lokal unter Windows `npm run e2e` und `npm run e2e:beispiel` (die Screenshot-Tests laufen in keiner CI).
+3. Der PR braucht den grünen Check „CI ok“ aus `.github/workflows/ci.yml`; dessen Windows-Job „Playwright (Windows)“ führt `npm run e2e` und `npm run e2e:beispiel` aus. `publish.yml` selbst läuft auf Linux und überspringt die Screenshot-Tests.
 4. Committen, PR nach `main`, mergen.
 5. `.github/workflows/publish.yml` sieht die geänderte Version, prüft und baut alles, veröffentlicht auf npm (`latest`, Vorabversionen als `next`) und legt den Tag `v<version>` und ein GitHub-Release mit dem CHANGELOG-Abschnitt als Text an.
 
@@ -22,8 +22,37 @@ Consumer ziehen neue Versionen selbst nach: Das Frontend hat dafür `.github/wor
   ist der private Workspace und wird nie veröffentlicht; gepackt wird `dist/zenit-ui`.
 - Node 24 statt 20: Angular 22 verlangt Node ab 22.22.3.
 - Ablauf: Release-Prüfung (`tools/check-release.mjs`), Lint, Build (`build:lib`), Unit-Tests,
-  Pack mit `tools/check-pack.mjs`, `npm publish --access public`, danach Tag und GitHub-Release.
-  Playwright läuft nicht mit (Windows-Baselines, siehe oben).
+  Pack mit `tools/check-pack.mjs`, `npm publish --access public --provenance`, danach Tag und
+  GitHub-Release. Playwright läuft nicht mit (Windows-Baselines, siehe oben).
+- Provenance: Der Job hat `id-token: write`, npm signiert das Paket mit der Identität des Laufs,
+  und npmjs.org zeigt Commit und Workflow an. Voraussetzung ist ein öffentliches Repository und
+  `repository.url` in `projects/zenit-ui/package.json`, die genau dieses Repository nennt; sonst
+  lehnt npm den Upload ab. Nach einem Umzug des Repositorys `repository`, `homepage` und `bugs`
+  dort mitziehen.
+
+### Die anderen Workflows
+
+| Workflow | Wann | Was |
+| --- | --- | --- |
+| `ci.yml` | PR, Push nach `main`, Merge-Queue, von Hand | Linux parallel: Lint und Repo-Prüfungen, Changelog-Eintrag (nur PR), Library-Build mit Pack-Prüfung, Unit-Tests mit JUnit und Coverage, Apps mit SSR und API-Referenz. Windows: Playwright. Der Job „CI ok“ fasst alles zusammen. |
+| `pages.yml` | Push nach `main` mit Änderung an Library, Demo oder Doku, von Hand | Demo-App und TypeDoc-Referenz (`/api/`) auf GitHub Pages |
+| `security.yml` | PR, Push nach `main`, montags, von Hand | CodeQL (TypeScript und Workflows), Dependency Review, `npm audit --omit=dev` |
+| `dependabot.yml` | montags | gruppierte Updates für npm und Actions, ohne Angular-Majors |
+
+Coverage-Schwellen stehen in der Konfiguration `ci` des Targets `test` von `zenit-ui` in
+`angular.json` (Anweisungen 95 %, Zweige 93 %, Funktionen 92 %, Zeilen 95 %); darunter ist der
+Job rot. Lokal: `npm run test:ci`.
+
+### Einmalig in GitHub einzurichten
+
+1. Secret `NPM_TOKEN` (Settings → Secrets and variables → Actions).
+2. Settings → Pages → Source „GitHub Actions“, sonst schlägt `pages.yml` fehl.
+3. Settings → Branches → Regel für `main`: PR verpflichtend, Status-Check „CI ok“ verpflichtend,
+   kein Force-Push. „CI ok“ ist der einzige Pflicht-Check; er ist nur grün, wenn alle Jobs grün
+   oder absichtlich übersprungen sind.
+4. Labels `kein-changelog` (PR ohne Auswirkung für Consumer, überspringt das Changelog-Gate)
+   und `abhaengigkeiten` (setzt Dependabot) anlegen.
+5. Settings → Code security: Dependency graph und Dependabot alerts einschalten.
 
 ### Was im Paket steht
 

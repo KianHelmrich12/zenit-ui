@@ -17,11 +17,20 @@
  * there was at least one.
  */
 
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * A path that git ignores is generated (projects/zenit-ui/llms/, dist/, docs/api/):
+ * it is missing in a fresh clone and in CI before the first build, which is not
+ * a broken reference.
+ */
+const generiert = (pfad) =>
+  spawnSync('git', ['check-ignore', '-q', '--no-index', pfad], { cwd: WURZEL }).status === 0;
 const MODELLE = ['sonnet', 'opus', 'fable', 'haiku', 'inherit'];
 const MODELL_ID = /^claude-(sonnet|opus|fable|haiku)-[0-9a-z-]+$/;
 const AUFWAND = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -93,7 +102,8 @@ function pruefe(datei, name, istAgent) {
   }
 
   for (const [, pfad] of text.slice(block[0].length).matchAll(PFAD)) {
-    if (!existsSync(join(WURZEL, pfad.replace(/[.,:;)]+$/, ''))))
+    const sauber = pfad.replace(/[.,:;)]+$/, '');
+    if (!existsSync(join(WURZEL, sauber)) && !generiert(sauber))
       fehler.push(`${rel}: names \`${pfad}\`, which does not exist`);
   }
 }

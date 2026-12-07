@@ -30,5 +30,26 @@
     "./llms-full.txt": {
       "default": "./llms-full.txt"
     }
-  }
+  },
+  "description": "Angular design system of Zenit-Hosting: tokens, styles and standalone components for the website, the customer area and the server panels. Built on @angular/cdk.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KianHelmrich12/zenit-ui.git",
+    "directory": "projects/zenit-ui"
+  },
+  "homepage": "https://github.com/KianHelmrich12/zenit-ui#readme",
+  "bugs": {
+    "url": "https://github.com/KianHelmrich12/zenit-ui/issues"
+  },
+  "engines": {
+    "node": "^22.22.3 || >=24.15.0"
+  },
+  "keywords": [
+    "angular",
+    "design-system",
+    "components",
+    "cdk",
+    "ui",
+    "ssr"
+  ]
 }

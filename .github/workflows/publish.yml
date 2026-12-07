@@ -11,6 +11,10 @@
 # and the release this workflow creates itself come from GITHUB_TOKEN and
 # therefore start no second run.
 #
+# The package is published with npm provenance (--provenance, id-token:
+# write); repository.url in projects/zenit-ui/package.json has to name this
+# repository, otherwise npm refuses the upload.
+#
 # Secret: NPM_TOKEN (npm automation or granular token with publish rights on
 # the scope @zenit-hosting). The package carries publishConfig.access=public.
 #
@@ -41,6 +45,9 @@ on:
 permissions:
   # Tag und GitHub-Release anlegen.
   contents: write
+  # npm provenance: npm signs the package with the OIDC identity of this run,
+  # and npmjs.org shows which commit and workflow built it.
+  id-token: write
 
 concurrency:
   group: npm-publish
@@ -130,7 +137,7 @@ jobs:
         run: |
           VERSION="$(node -p "require('./projects/zenit-ui/package.json').version")"
           case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
-          npm publish ./pack/*.tgz --access public --tag "$TAG"
+          npm publish ./pack/*.tgz --access public --tag "$TAG" --provenance
 
       # Tag und GitHub-Release mit dem CHANGELOG-Abschnitt. Gibt es das Release schon (von Hand
       # im Browser angelegt), bleibt es, wie es ist.

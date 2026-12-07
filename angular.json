@@ -28,6 +28,36 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/zenit-ui/tsconfig.spec.json"
+          },
+          "configurations": {
+            "ci": {
+              "reporters": [
+                ["default"],
+                [
+                  "junit",
+                  {
+                    "outputFile": "reports/junit/zenit-ui.xml"
+                  }
+                ]
+              ],
+              "coverage": true,
+              "coverageReporters": [
+                "text-summary",
+                "cobertura",
+                [
+                  "html",
+                  {
+                    "subdir": "html"
+                  }
+                ]
+              ],
+              "coverageThresholds": {
+                "statements": 95,
+                "branches": 93,
+                "functions": 92,
+                "lines": 95
+              }
+            }
           }
         },
         "lint": {
@@ -234,7 +264,20 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "configurations": {
+            "ci": {
+              "reporters": [
+                ["default"],
+                [
+                  "junit",
+                  {
+                    "outputFile": "reports/junit/beispiel-app.xml"
+                  }
+                ]
+              ]
+            }
+          }
         },
         "test-jit": {
           "builder": "@angular/build:unit-test",

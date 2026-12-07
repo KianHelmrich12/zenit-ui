@@ -1,5 +1,10 @@
 # zenit-ui-workspace
 
+[![CI](https://github.com/KianHelmrich12/zenit-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/KianHelmrich12/zenit-ui/actions/workflows/ci.yml)
+[![Security](https://github.com/KianHelmrich12/zenit-ui/actions/workflows/security.yml/badge.svg)](https://github.com/KianHelmrich12/zenit-ui/actions/workflows/security.yml)
+[![npm](https://img.shields.io/npm/v/@zenit-hosting/zenit-ui)](https://www.npmjs.com/package/@zenit-hosting/zenit-ui)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Angular workspace for the Zenit design system. It holds the library `zenit-ui` with every building block of the website, the customer area and the server panels, plus a demo application that shows each building block in all of its states. The workspace is independent of the existing Zenit-Hosting frontend and contains no business logic, no API calls and no real customer data.
 
 ## Install in an application
@@ -53,11 +58,27 @@ npm run lint:css       # Stylelint over projects/**/*.css
 npm run e2e            # Playwright with axe over the demo pages
 npm run e2e:beispiel   # the same checks over the example app, in all three schemes
 npm run docs:api       # TypeDoc reference into docs/api
+npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
+npm run check:docs     # selectors and imports in docs/components/ exist in the library
+npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
 npm run check          # everything above except the Playwright runs
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 npm run release:vorbereiten -- minor # bump the version, turn [Unreleased] into its changelog section
 ```
+
+## Continuous integration
+
+Everything runs on GitHub Actions; the jobs, the one-time setup and the required check are described in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | pull request, push to `main`, merge queue | lint and repo checks, changelog gate, library build and tarball check, unit tests with JUnit and coverage, apps with server rendering, Playwright on Windows; one required check "CI ok" |
+| [`publish.yml`](.github/workflows/publish.yml) | version change on `main`, tag `v*` | publishes to npmjs.org with provenance, creates tag and GitHub release from `CHANGELOG.md` |
+| [`pages.yml`](.github/workflows/pages.yml) | push to `main` | demo application and API reference on GitHub Pages |
+| [`security.yml`](.github/workflows/security.yml) | pull request, push to `main`, weekly | CodeQL, Dependency Review, `npm audit` |
+
+Dependabot (`.github/dependabot.yml`) proposes grouped updates every Monday. Vulnerabilities are reported privately, see [`SECURITY.md`](SECURITY.md).
 
 ## Example application
 
@@ -81,10 +102,11 @@ How to pull the library into an application is described in `projects/zenit-ui/R
 - `docs/components/` — one guide per building block: API, examples, states, accessibility
 - `CHANGELOG.md` — what changed per version
 - `CONTRIBUTING.md` — commands, rules, how to add a building block, review checklist
+- `SECURITY.md` — supported versions and how to report a vulnerability
 
 ## Release
 
-A release is a merge to `main`: write the notes under `## [Unreleased]` in `CHANGELOG.md`, run `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version), run `npm run e2e` and `npm run e2e:beispiel` locally on Windows, then open a PR to `main`. When the merge changes the version in `projects/zenit-ui/package.json`, `.github/workflows/publish.yml` publishes `@zenit-hosting/zenit-ui` to npmjs.org and creates the tag `v<version>` and a GitHub release with the changelog section. A push without a version change publishes nothing. The GitLab pipeline in `.gitlab-ci.yml` remains as an alternative. Details in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
+A release is a merge to `main`: write the notes under `## [Unreleased]` in `CHANGELOG.md`, run `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version), then open a PR to `main`; its required check "CI ok" includes the Playwright runs on Windows. When the merge changes the version in `projects/zenit-ui/package.json`, `.github/workflows/publish.yml` publishes `@zenit-hosting/zenit-ui` to npmjs.org and creates the tag `v<version>` and a GitHub release with the changelog section. A push without a version change publishes nothing. The GitLab pipeline in `.gitlab-ci.yml` remains as an alternative. Details in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
 
 ## License
 

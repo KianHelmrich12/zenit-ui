@@ -27,6 +27,9 @@ npm run e2e            # Playwright with axe over the demo pages
 npm run e2e:beispiel   # the same checks over the example application
 npm run e2e:update     # accept new reference screenshots
 npm run docs:api       # TypeDoc reference into docs/api (git-ignored)
+npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
+npm run check:docs     # selectors and imports in docs/components/ exist in the library
+npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
@@ -156,13 +159,20 @@ Taken from the acceptance points in `spec/guidelines/00-auftrag.md` and `docs/pa
 - No browser global read while a component is constructed, on its first change detection run or in its teardown; `npm run check:ssr` renders both applications in plain Node.
 - `npm run check` green, `npm run e2e` and `npm run e2e:beispiel` green, `npm run docs:api` without warnings, `node tools/check-docs-examples.mjs` without mismatches.
 
+## Pull requests
+
+- Every pull request that changes what the package ships (`projects/zenit-ui/` without specs) needs an entry under `## [Unreleased]` in `CHANGELOG.md`; the CI job "Changelog entry" (`tools/check-changelog.mjs`) fails without one. A pull request a consumer does not notice gets the label `kein-changelog`.
+- The only required check is "CI ok". It is green when every job of `ci.yml` succeeded or was skipped on purpose.
+- Library coverage may not fall below the thresholds of the `ci` configuration in `angular.json` (statements 95 %, branches 93 %, functions 92 %, lines 95 %). The job summary lists coverage per folder.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) as in the history: `feat(faq): …`, `fix(game-tile): …`, `docs: …`, `ci: …`, `chore(deps): …`.
+
 ## Release
 
 The library is published on npmjs.org as `@zenit-hosting/zenit-ui`, and a release is a merge to `main`:
 
 1. Write the notes under `## [Unreleased]` in `CHANGELOG.md`, as with every change.
 2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops.
-3. Run `npm run e2e` and `npm run e2e:beispiel` locally on Windows. The screenshot baselines exist for Windows only: `publish.yml` runs on Linux and skips them, `.github/workflows/ci.yml` runs them on a Windows runner.
+3. Wait for the required check "CI ok" of the pull request. The screenshot baselines exist for Windows only: the job "Playwright (Windows)" of `.github/workflows/ci.yml` runs them, `publish.yml` runs on Linux and skips them.
 4. PR to `main`, merge.
 
 On the merge, `.github/workflows/publish.yml` sees the changed version, runs the checks, publishes to npm (`latest`, prereleases as `next`) and creates the tag `v<version>` and a GitHub release with the changelog section. A push whose version is already on npm publishes nothing, and a missing changelog section fails the run (`tools/check-release.mjs`). Consumers pick new versions up themselves; the Zenit frontend opens a PR for each through its own `.github/workflows/zenit-ui-update.yml`. The GitLab pipeline in `.gitlab-ci.yml` (package name `@hosting/zenit-ui`, GitLab npm registry, protected tag `v<version>`) remains as an alternative. Details, including both pipelines' jobs, are in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
