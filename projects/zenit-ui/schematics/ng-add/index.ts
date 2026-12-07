@@ -61,7 +61,7 @@ const TOKENS = 'zenit-ui/styles/tokens.css';
 const THEMES = 'zenit-ui/styles/themes.css';
 const CDK_OVERLAY = '@angular/cdk/overlay-prebuilt.css';
 const LIBRARY = 'zenit-ui/styles/zenit-ui.css';
-const MANAGED = [TOKENS, THEMES, CDK_OVERLAY, LIBRARY];
+const MANAGED = [TOKENS, CDK_OVERLAY, THEMES, LIBRARY];
 
 /** Font packages, self-hosted so that no request reaches Google. */
 const FONT_PACKAGES: Record<string, string> = {
@@ -100,6 +100,7 @@ interface Report {
 
 export function ngAdd(options: Schema): Rule {
   return async (tree: Tree, context: SchematicContext) => {
+    assertAliasedInstall(tree);
     const workspace = await readWorkspace(tree);
     const [name, project] = selectProject(workspace.projects, options.project);
     if (!options.project) {
@@ -124,6 +125,36 @@ export function ngAdd(options: Schema): Rule {
       nextSteps(report),
     ]);
   };
+}
+
+/** The name the package is published under on npmjs.org. */
+const SCOPED_NAME = '@zenit-hosting/zenit-ui';
+
+/**
+ * Every path the schematic writes (`zenit-ui/styles/…`, `from 'zenit-ui'`)
+ * needs the package under the alias `zenit-ui`. `ng add @zenit-hosting/zenit-ui`
+ * installs it under its scoped name only, and nothing generated would resolve,
+ * so that case stops before anything is written.
+ */
+function assertAliasedInstall(tree: Tree): void {
+  if (!tree.exists('/package.json')) {
+    return;
+  }
+  const manifest = tree.readJson('/package.json') as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const has = (name: string) =>
+    name in (manifest.dependencies ?? {}) || name in (manifest.devDependencies ?? {});
+  if (has(SCOPED_NAME) && !has('zenit-ui')) {
+    throw new SchematicsException(
+      `package.json lists ${SCOPED_NAME} but no "zenit-ui", so the stylesheet paths and ` +
+        'imports this schematic writes (zenit-ui/styles/…, from "zenit-ui") would not resolve. ' +
+        'Nothing was changed. Install the package under its alias and run the schematic again: ' +
+        `npm uninstall ${SCOPED_NAME} && npm install zenit-ui@npm:${SCOPED_NAME}, ` +
+        'then ng generate zenit-ui:ng-add.',
+    );
+  }
 }
 
 /** A rule that changes nothing. */
@@ -241,7 +272,7 @@ function styleRule(projectName: string, themes: boolean, report: Report): Rule {
         report.manual.push(
           `angular.json: the configuration(s) ${overriding.join(', ')} of the "${name}" target ` +
             'set their own "styles", which replace the ones from "options". They were left ' +
-            `alone: put ${TOKENS}, ${themes ? `${THEMES}, ` : ''}${CDK_OVERLAY} and ${LIBRARY} ` +
+            `alone: put ${TOKENS}, ${CDK_OVERLAY}, ${themes ? `${THEMES}, ` : ''}and ${LIBRARY} ` +
             'in front of their entries yourself, in this order.',
         );
       }

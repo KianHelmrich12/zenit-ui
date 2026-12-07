@@ -131,7 +131,7 @@ describe('ng-add', () => {
 });
 
 describe('ng-add options', () => {
-  it('adds themes.css right after tokens.css with themes: true', async () => {
+  it('adds themes.css after the CDK overlay styles with themes: true', async () => {
     const tree = await zenit.runSchematic(
       'ng-add',
       { project: APP, themes: true },
@@ -139,8 +139,8 @@ describe('ng-add options', () => {
     );
     expect(styles(tree)).toEqual([
       'zenit-ui/styles/tokens.css',
-      'zenit-ui/styles/themes.css',
       '@angular/cdk/overlay-prebuilt.css',
+      'zenit-ui/styles/themes.css',
       'zenit-ui/styles/zenit-ui.css',
       STYLES,
     ]);
@@ -635,11 +635,30 @@ describe('ng-add, style entries (finding 4)', () => {
 
     expect(styles(second.tree)).toEqual([
       'zenit-ui/styles/tokens.css',
-      'zenit-ui/styles/themes.css',
       '@angular/cdk/overlay-prebuilt.css',
+      'zenit-ui/styles/themes.css',
       'zenit-ui/styles/zenit-ui.css',
       STYLES,
     ]);
+  });
+
+  it('leaves a styles array in the README order with themes.css byte-identical', async () => {
+    const base = await workspaceWith();
+    editTarget(
+      base,
+      (build) =>
+        (build.options['styles'] = [
+          'zenit-ui/styles/tokens.css',
+          '@angular/cdk/overlay-prebuilt.css',
+          'zenit-ui/styles/themes.css',
+          'zenit-ui/styles/zenit-ui.css',
+          STYLES,
+        ]),
+    );
+    const before = base.readContent('/angular.json');
+    const { tree } = await run({ fonts: false, toastOutlet: false }, base);
+
+    expect(tree.readContent('/angular.json')).toBe(before);
   });
 
   it('warns about a configuration that overrides styles and leaves it alone', async () => {
@@ -732,6 +751,57 @@ describe('ng-add, index.html (finding 5)', () => {
     expect(plan.missing).toEqual([]);
     expect(applyEdits(html, plan.edits)).toContain('charset=utf-8">\n<!-- marker --></head>');
     expect(applyEdits(html, plan.edits)).toContain('<html lang="de" class="z-root">');
+  });
+});
+
+describe('ng-add, install without the zenit-ui alias', () => {
+  function withDependencies(tree: UnitTestTree, dependencies: Record<string, string>) {
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+    Object.assign(manifest.dependencies, dependencies);
+    tree.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+  }
+
+  it('refuses the scoped name alone and changes nothing', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, { '@zenit-hosting/zenit-ui': '^0.2.4' });
+    const before = snapshot(base);
+
+    await expect(
+      zenit.runSchematic('ng-add', { project: APP, themes: true }, base),
+    ).rejects.toThrow(
+      /lists @zenit-hosting\/zenit-ui but no "zenit-ui".*npm uninstall @zenit-hosting\/zenit-ui && npm install zenit-ui@npm:@zenit-hosting\/zenit-ui, then ng generate zenit-ui:ng-add\./,
+    );
+    expect(snapshot(base)).toEqual(before);
+  });
+
+  it('refuses the scoped name in devDependencies as well', async () => {
+    const base = await workspaceWith();
+    const manifest = JSON.parse(base.readContent('/package.json'));
+    manifest.devDependencies['@zenit-hosting/zenit-ui'] = '^0.2.4';
+    base.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+
+    await expect(zenit.runSchematic('ng-add', { project: APP }, base)).rejects.toThrow(
+      /no "zenit-ui"/,
+    );
+  });
+
+  it('runs when the package is installed under the alias', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, { 'zenit-ui': 'npm:@zenit-hosting/zenit-ui@^0.2.4' });
+    const { tree } = await run({}, base);
+
+    expect(styles(tree)[0]).toBe('zenit-ui/styles/tokens.css');
+  });
+
+  it('runs when both names are listed', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, {
+      '@zenit-hosting/zenit-ui': '^0.2.4',
+      'zenit-ui': 'npm:@zenit-hosting/zenit-ui@^0.2.4',
+    });
+    const { tree } = await run({}, base);
+
+    expect(styles(tree)[0]).toBe('zenit-ui/styles/tokens.css');
   });
 });
 
