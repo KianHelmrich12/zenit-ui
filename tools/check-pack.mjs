@@ -72,7 +72,7 @@ const SECRETS = [
 ];
 
 /** Entries of a ustar archive as npm writes it, with pax `path` records honoured. */
-function entries(tar) {
+export function entries(tar) {
   const found = [];
   let paxPath;
   for (let at = 0; at + 512 <= tar.length;) {
@@ -95,73 +95,90 @@ function entries(tar) {
   return found;
 }
 
-const file = process.argv[2];
-if (!file) {
-  console.error('usage: node tools/check-pack.mjs <file.tgz>');
-  process.exit(2);
-}
+/**
+ * Every problem of one tarball. `packedSize` is the size of the .tgz, `files`
+ * its entries; the expected name, version and LICENSE text come from the caller.
+ */
+export function packProblems({ packedSize, files, expectedName, expectedVersion, licenseText }) {
+  const problems = [];
 
-const packed = readFileSync(file);
-const files = entries(gunzipSync(packed));
-const problems = [];
-
-let unpacked = 0;
-for (const { path, body } of files) {
-  unpacked += body.length;
-  if (!path.startsWith('package/')) {
-    problems.push(`${path}: outside package/`);
-    continue;
+  let unpacked = 0;
+  for (const { path, body } of files) {
+    unpacked += body.length;
+    if (!path.startsWith('package/')) {
+      problems.push(`${path}: outside package/`);
+      continue;
+    }
+    const rel = path.slice('package/'.length);
+    if (!ALLOWED.some((re) => re.test(rel))) problems.push(`${rel}: not part of a built package`);
+    if (FORBIDDEN.some((re) => re.test(rel))) problems.push(`${rel}: source, tooling or config`);
+    const content = body.toString('utf8');
+    for (const re of SECRETS) {
+      if (re.test(content)) problems.push(`${rel}: matches the credential pattern ${re}`);
+    }
   }
-  const rel = path.slice('package/'.length);
-  if (!ALLOWED.some((re) => re.test(rel))) problems.push(`${rel}: not part of a built package`);
-  if (FORBIDDEN.some((re) => re.test(rel))) problems.push(`${rel}: source, tooling or config`);
-  const content = body.toString('utf8');
-  for (const re of SECRETS) {
-    if (re.test(content)) problems.push(`${rel}: matches the credential pattern ${re}`);
+
+  const manifest = files.find((f) => f.path === 'package/package.json');
+  if (!manifest) {
+    problems.push('package.json: missing');
+  } else {
+    const { name, version, module, license } = JSON.parse(manifest.body.toString('utf8'));
+    if (license !== 'MIT')
+      problems.push(`package.json: license ${license ?? '(not set)'}, expected MIT`);
+    // The bundle named in `module` has to be in the tarball.
+    if (!module || !files.some((f) => f.path === `package/${module}`)) {
+      problems.push(`package.json: module ${module ?? '(not set)'} is not in the tarball`);
+    }
+    if (name !== expectedName)
+      problems.push(`package.json: name ${name}, expected ${expectedName}`);
+    if (version !== expectedVersion) {
+      problems.push(`package.json: version ${version}, expected ${expectedVersion}`);
+    }
   }
-}
-
-const manifest = files.find((f) => f.path === 'package/package.json');
-const expectedName = process.env.NPM_PACKAGE_NAME || '@zenit-hosting/zenit-ui';
-const expectedVersion = JSON.parse(
-  readFileSync(resolve(ROOT, 'projects/zenit-ui/package.json'), 'utf8'),
-).version;
-if (!manifest) {
-  problems.push('package.json: missing');
-} else {
-  const { name, version, module, license } = JSON.parse(manifest.body.toString('utf8'));
-  if (license !== 'MIT')
-    problems.push(`package.json: license ${license ?? '(not set)'}, expected MIT`);
-  // The bundle named in `module` has to be in the tarball.
-  if (!module || !files.some((f) => f.path === `package/${module}`)) {
-    problems.push(`package.json: module ${module ?? '(not set)'} is not in the tarball`);
+  // ng-packagr copies projects/zenit-ui/LICENSE; it has to be the repository's own.
+  const licence = files.find((f) => f.path === 'package/LICENSE');
+  if (!licence) problems.push('LICENSE: missing');
+  else if (licence.body.toString('utf8') !== licenseText) {
+    problems.push('LICENSE: differs from the LICENSE at the repository root');
   }
-  if (name !== expectedName) problems.push(`package.json: name ${name}, expected ${expectedName}`);
-  if (version !== expectedVersion) {
-    problems.push(`package.json: version ${version}, expected ${expectedVersion}`);
+
+  for (const needed of ['styles/tokens.css', 'schematics/collection.json']) {
+    if (!files.some((f) => f.path === `package/${needed}`)) problems.push(`${needed}: missing`);
   }
-}
-// ng-packagr copies projects/zenit-ui/LICENSE; it has to be the repository's own.
-const licence = files.find((f) => f.path === 'package/LICENSE');
-if (!licence) problems.push('LICENSE: missing');
-else if (licence.body.toString('utf8') !== readFileSync(resolve(ROOT, 'LICENSE'), 'utf8')) {
-  problems.push('LICENSE: differs from the LICENSE at the repository root');
+
+  if (packedSize > MAX_PACKED) problems.push(`packed ${packedSize} B > ${MAX_PACKED} B`);
+  if (unpacked > MAX_UNPACKED) problems.push(`unpacked ${unpacked} B > ${MAX_UNPACKED} B`);
+
+  return { problems, unpacked };
 }
 
-for (const needed of ['styles/tokens.css', 'schematics/collection.json']) {
-  if (!files.some((f) => f.path === `package/${needed}`)) problems.push(`${needed}: missing`);
-}
+if (process.argv[1]?.endsWith('check-pack.mjs')) {
+  const file = process.argv[2];
+  if (!file) {
+    console.error('usage: node tools/check-pack.mjs <file.tgz>');
+    process.exit(2);
+  }
 
-if (packed.length > MAX_PACKED) problems.push(`packed ${packed.length} B > ${MAX_PACKED} B`);
-if (unpacked > MAX_UNPACKED) problems.push(`unpacked ${unpacked} B > ${MAX_UNPACKED} B`);
+  const packed = readFileSync(file);
+  const files = entries(gunzipSync(packed));
+  const { problems, unpacked } = packProblems({
+    packedSize: packed.length,
+    files,
+    expectedName: process.env.NPM_PACKAGE_NAME || '@zenit-hosting/zenit-ui',
+    expectedVersion: JSON.parse(
+      readFileSync(resolve(ROOT, 'projects/zenit-ui/package.json'), 'utf8'),
+    ).version,
+    licenseText: readFileSync(resolve(ROOT, 'LICENSE'), 'utf8'),
+  });
 
-const kb = (n) => `${(n / 1000).toFixed(1)} kB`;
-console.log(
-  `${file}: ${files.length} files, ${kb(packed.length)} packed, ${kb(unpacked)} unpacked`,
-);
-if (problems.length) {
-  for (const p of problems) console.error(`  ${p}`);
-  console.error(`check-pack: ${problems.length} problem(s)`);
-  process.exit(1);
+  const kb = (n) => `${(n / 1000).toFixed(1)} kB`;
+  console.log(
+    `${file}: ${files.length} files, ${kb(packed.length)} packed, ${kb(unpacked)} unpacked`,
+  );
+  if (problems.length) {
+    for (const p of problems) console.error(`  ${p}`);
+    console.error(`check-pack: ${problems.length} problem(s)`);
+    process.exit(1);
+  }
+  console.log('check-pack: ok');
 }
-console.log('check-pack: ok');

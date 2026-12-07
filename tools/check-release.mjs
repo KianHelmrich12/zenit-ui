@@ -35,61 +35,69 @@ import { fileURLToPath } from 'node:url';
 import { releaseNotes } from './release-notes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+export const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 
-const fail = (message) => {
-  console.error(`check-release: ${message}`);
-  process.exit(1);
-};
+/** v0.1.0 or 0.1.0: a GitHub release created in the browser often has the tag without the v. */
+export const tagMatches = (tag, version) => tag === `v${version}` || tag === version;
 
-const { version } = JSON.parse(
-  readFileSync(resolve(ROOT, 'projects/zenit-ui/package.json'), 'utf8'),
-);
-const auto = process.env.RELEASE_AUTO === '1';
-const tag = process.env.CI_COMMIT_TAG || (auto ? `v${version}` : '');
+if (process.argv[1]?.endsWith('check-release.mjs')) main();
 
-/** Tells the GitHub workflow whether to go on; a no-op everywhere else. */
-const output = (publish) => {
-  if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `publish=${publish}\nversion=${version}\n`);
-};
-const name = process.env.NPM_PACKAGE_NAME || '@zenit-hosting/zenit-ui';
-const registry = process.env.NPM_REGISTRY_URL;
+function main() {
+  const fail = (message) => {
+    console.error(`check-release: ${message}`);
+    process.exit(1);
+  };
 
-if (!SEMVER.test(version))
-  fail(`projects/zenit-ui/package.json has version "${version}", not semver`);
-// v0.1.0 or 0.1.0: a GitHub release created in the browser often has the tag without the v.
-if (tag !== `v${version}` && tag !== version) {
-  fail(
-    `tag "${tag}" does not match projects/zenit-ui/package.json version ${version} (expected v${version} or ${version})`,
+  const { version } = JSON.parse(
+    readFileSync(resolve(ROOT, 'projects/zenit-ui/package.json'), 'utf8'),
   );
-}
-if (!registry) fail('NPM_REGISTRY_URL is not set');
-if (!releaseNotes(version))
-  fail(
-    `CHANGELOG.md has no section "## [${version}]" with content; run npm run release:vorbereiten`,
-  );
+  const auto = process.env.RELEASE_AUTO === '1';
+  const tag = process.env.CI_COMMIT_TAG || (auto ? `v${version}` : '');
 
-// npm is npm.cmd on Windows, which spawn only finds through a shell.
-const view = spawnSync(
-  'npm',
-  ['view', `${name}@${version}`, 'version', '--json', '--registry', registry],
-  {
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  },
-);
-const out = view.stdout.trim();
-if (view.status === 0 && out) {
-  if (auto) {
-    console.log(`check-release: ${name}@${version} is already in ${registry}, nothing to publish`);
-    output(false);
-    process.exit(0);
+  /** Tells the GitHub workflow whether to go on; a no-op everywhere else. */
+  const output = (publish) => {
+    if (process.env.GITHUB_OUTPUT)
+      appendFileSync(process.env.GITHUB_OUTPUT, `publish=${publish}\nversion=${version}\n`);
+  };
+  const name = process.env.NPM_PACKAGE_NAME || '@zenit-hosting/zenit-ui';
+  const registry = process.env.NPM_REGISTRY_URL;
+
+  if (!SEMVER.test(version))
+    fail(`projects/zenit-ui/package.json has version "${version}", not semver`);
+  if (!tagMatches(tag, version)) {
+    fail(
+      `tag "${tag}" does not match projects/zenit-ui/package.json version ${version} (expected v${version} or ${version})`,
+    );
   }
-  fail(`${name}@${version} already exists in ${registry}; raise the version`);
+  if (!registry) fail('NPM_REGISTRY_URL is not set');
+  if (!releaseNotes(version))
+    fail(
+      `CHANGELOG.md has no section "## [${version}]" with content; run npm run release:vorbereiten`,
+    );
+
+  // npm is npm.cmd on Windows, which spawn only finds through a shell.
+  const view = spawnSync(
+    'npm',
+    ['view', `${name}@${version}`, 'version', '--json', '--registry', registry],
+    {
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    },
+  );
+  const out = view.stdout.trim();
+  if (view.status === 0 && out) {
+    if (auto) {
+      console.log(
+        `check-release: ${name}@${version} is already in ${registry}, nothing to publish`,
+      );
+      output(false);
+      process.exit(0);
+    }
+    fail(`${name}@${version} already exists in ${registry}; raise the version`);
+  }
+  if (view.status !== 0 && !/E404/.test(view.stdout + view.stderr)) {
+    fail(`could not look up ${name}@${version} in ${registry}:\n${view.stderr || view.stdout}`);
+  }
+  console.log(`check-release: tag ${tag} matches, ${name}@${version} is not in ${registry} yet`);
+  output(true);
 }
-if (view.status !== 0 && !/E404/.test(view.stdout + view.stderr)) {
-  fail(`could not look up ${name}@${version} in ${registry}:\n${view.stderr || view.stdout}`);
-}
-console.log(`check-release: tag ${tag} matches, ${name}@${version} is not in ${registry} yet`);
-output(true);
