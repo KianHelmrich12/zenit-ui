@@ -207,6 +207,27 @@ test.describe('Dialog on /overlays', () => {
     await expect(page.getByText('Server löschen: Bestätigt')).toBeVisible();
   });
 
+  test('Enter in the field confirms only once the server name matches', async ({ page }) => {
+    await seite(page, 'overlays');
+    await ausloeser(page).click();
+
+    const dialog = page.getByRole('dialog');
+    const feld = dialog.getByRole('textbox', {
+      name: 'Gib zur Bestätigung den Servernamen ein',
+    });
+    await expect(feld).toHaveAttribute('autocapitalize', 'off');
+    await expect(feld).toHaveAttribute('spellcheck', 'false');
+
+    await feld.pressSequentially('Tes');
+    await feld.press('Enter');
+    await expect(dialog).toBeVisible();
+
+    await feld.pressSequentially('t');
+    await feld.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Server löschen: Bestätigt')).toBeVisible();
+  });
+
   test('Escape closes the dialog, returns focus to the trigger and reports cancelled', async ({
     page,
   }) => {

@@ -86,9 +86,12 @@ export interface ZConfirmConfig {
 /**
  * The confirmation behind `ZDialog.confirm()`. Built from `z-dialog` with a
  * cancel and a confirm button and, with `requireText`, an input field whose
- * value gates the confirm button.
+ * value gates the confirm button. The field switches off autocapitalisation,
+ * autocorrection, autocomplete and spellcheck, so mobile keyboards do not
+ * alter the typed name, and Enter in it confirms once the text matches.
  *
- * The result is `true` only through the confirming button; cancel, Escape and a
+ * The result is `true` only through the confirming button or Enter in the
+ * matching field; cancel, Escape and a
  * click on the backdrop leave the dialog without a result, which
  * `ZDialog.confirm()` maps to `false`.
  *
@@ -109,7 +112,12 @@ export interface ZConfirmConfig {
             [id]="eingabeId"
             [placeholder]="daten.requireText"
             [attr.aria-label]="daten.requireLabel ? null : daten.requireText"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
             (input)="aufEingabe($event)"
+            (keydown.enter)="aufEnter($event)"
           />
         </z-field>
       }
@@ -144,5 +152,18 @@ export class ZConfirmDialog {
 
   protected aufEingabe(ereignis: Event): void {
     this.eingabe.set((ereignis.target as HTMLInputElement).value);
+  }
+
+  /**
+   * Enter in the field confirms once the text matches, as the confirming
+   * button would. Enter that ends an IME composition and Enter on a text that
+   * does not match yet do nothing.
+   */
+  protected aufEnter(ereignis: Event): void {
+    if ((ereignis as KeyboardEvent).isComposing || this.gesperrt()) {
+      return;
+    }
+    ereignis.preventDefault();
+    this.ref.close(true);
   }
 }

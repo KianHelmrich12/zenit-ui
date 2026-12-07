@@ -28,10 +28,10 @@ import { ZDialog, ZDialogLayout, ZDialogActions } from 'zenit-ui';
 Provided in root, on top of `Dialog` from `@angular/cdk/dialog`, so `inject(ZDialog)` works
 anywhere.
 
-| Method                     | Returns               | Description                                                                                                                                                                    |
-| -------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Method                     | Returns               | Description                                                                                                                                                                                           |
+| -------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `open(component, config?)` | `DialogRef<R, C>`     | Opens a component of your own, as a rule one whose root element is `<z-dialog title="…">`. `config` is the CDK's `DialogConfig` (`data`, `width`, `disableClose` and the rest) plus `restoreFocusTo`. |
-| `confirm(config)`          | `Observable<boolean>` | Confirmation with two buttons. Emits exactly once and then completes.                                                                                                          |
+| `confirm(config)`          | `Observable<boolean>` | Confirmation with two buttons. Emits exactly once and then completes.                                                                                                                                 |
 
 `open()` generates the id of the heading, provides it to the layout and puts the same id on the
 container as `aria-labelledby` unless the config already names one. Your own `panelClass` and
@@ -58,16 +58,16 @@ returns focus to its trigger, found through the `aria-controls` that `CdkMenuTri
 
 `ZConfirmConfig`:
 
-| Field          | Type      | Default | Description                                                                                                                                                                                   |
-| -------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`        | `string`  | —       | Heading, phrased as a question or a task.                                                                                                                                                     |
-| `body`         | `string`  | —       | The concrete consequences: what is lost, what it costs.                                                                                                                                       |
-| `confirmLabel` | `string`  | —       | Label of the confirming button. It repeats the verb from `title`.                                                                                                                             |
-| `cancelLabel`  | `string`  | —       | Label of the cancelling ghost button.                                                                                                                                                         |
-| `danger`       | `boolean` | `false` | Renders the confirming button as `danger` instead of `primary`.                                                                                                                               |
-| `requireText`  | `string`  | none    | Text that has to be typed exactly. It is the placeholder, and the confirming button stays disabled until the input matches character for character. Without it the dialog has no input field. |
-| `requireLabel` | `string`  | none    | Label of that field. Without it the field takes `requireText` as its `aria-label`, so it is never unlabelled.                                                                                 |
-| `restoreFocusTo` | `HTMLElement \| ElementRef<HTMLElement> \| string` | none | Element focus returns to after the dialog closes. Without it focus goes back to what was focused before it opened. |
+| Field            | Type                                               | Default | Description                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`          | `string`                                           | —       | Heading, phrased as a question or a task.                                                                                                                                                                                                                                                                                          |
+| `body`           | `string`                                           | —       | The concrete consequences: what is lost, what it costs.                                                                                                                                                                                                                                                                            |
+| `confirmLabel`   | `string`                                           | —       | Label of the confirming button. It repeats the verb from `title`.                                                                                                                                                                                                                                                                  |
+| `cancelLabel`    | `string`                                           | —       | Label of the cancelling ghost button.                                                                                                                                                                                                                                                                                              |
+| `danger`         | `boolean`                                          | `false` | Renders the confirming button as `danger` instead of `primary`.                                                                                                                                                                                                                                                                    |
+| `requireText`    | `string`                                           | none    | Text that has to be typed exactly. It is the placeholder, and the confirming button stays disabled until the input matches character for character. The field turns off autocapitalisation, autocorrection, autocomplete and spellcheck, and Enter in it confirms once the text matches. Without it the dialog has no input field. |
+| `requireLabel`   | `string`                                           | none    | Label of that field. Without it the field takes `requireText` as its `aria-label`, so it is never unlabelled.                                                                                                                                                                                                                      |
+| `restoreFocusTo` | `HTMLElement \| ElementRef<HTMLElement> \| string` | none    | Element focus returns to after the dialog closes. Without it focus goes back to what was focused before it opened.                                                                                                                                                                                                                 |
 
 ### `z-dialog` (`ZDialogLayout`)
 
@@ -208,12 +208,12 @@ export class Serverliste {
 
 ## States
 
-| State     | How it looks                                                                                    | How to trigger it                                    |
-| --------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Open      | `surface-raised` panel with a 1px `border`, `radius-md` and `shadow-overlay`, `scrim` behind it | `open()` or `confirm()`                              |
-| Locked    | the confirming button is `disabled` at 45 percent                                               | `requireText` set and the input does not match yet   |
-| Confirmed | the dialog closes with `true`                                                                   | the confirming button                                |
-| Cancelled | the dialog closes with `false`                                                                  | the ghost button, Escape, or a click on the backdrop |
+| State     | How it looks                                                                                    | How to trigger it                                     |
+| --------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Open      | `surface-raised` panel with a 1px `border`, `radius-md` and `shadow-overlay`, `scrim` behind it | `open()` or `confirm()`                               |
+| Locked    | the confirming button is `disabled` at 45 percent                                               | `requireText` set and the input does not match yet    |
+| Confirmed | the dialog closes with `true`                                                                   | the confirming button, or Enter in the matching field |
+| Cancelled | the dialog closes with `false`                                                                  | the ghost button, Escape, or a click on the backdrop  |
 
 There is no loading or error state inside the dialog itself; a form in it uses `loading` on its
 submit button and `error` on its fields.
@@ -239,6 +239,12 @@ submit button and `error` on its fields.
   `overflow: auto` would otherwise clip against header and footer.
 - With `requireText` the field is always labelled, through `requireLabel` or, failing that, through
   `requireText` as its `aria-label`.
+- The `requireText` field sets `autocapitalize="off"`, `autocorrect="off"`, `autocomplete="off"` and
+  `spellcheck="false"`, so a phone keyboard does not turn "mc-survival" into "Mc-survival" and lock
+  the confirming button.
+- Enter in the `requireText` field confirms as soon as the text matches, so keyboard users do not
+  have to tab past the cancel button. Before that, and while an input method is still composing,
+  Enter does nothing.
 - The confirming button repeats the verb from the title, so the decision reads the same in both
   places.
 
