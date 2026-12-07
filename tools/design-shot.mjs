@@ -23,20 +23,44 @@
  * the first matching element in that state, `…-focus1.png` or `…-hover1.png`,
  * because a static page shot never shows either. Focus is set after a key
  * press, so `:focus-visible` applies as it does for keyboard users.
+ *
+ * Routes, `--scheme` and `--accent` are checked before anything starts: the
+ * routes against `app.routes.ts`, scheme and accent against the theme defaults
+ * in `projects/zenit-ui/src/lib/theme/init-script.ts` that the demo uses. An
+ * unknown value stops the script with the list of valid ones, instead of a
+ * timeout on an empty page or a shot in the default accent.
  */
-import AxeBuilder from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WURZEL = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ZIEL = join(WURZEL, 'tmp/design');
 const PORT = 4311;
-const SCHEMATA = ['dark', 'light', 'contrast'];
+const ROUTEN_DATEI = join(WURZEL, 'projects/ui-demo/src/app/app.routes.ts');
+const THEME_DATEI = join(WURZEL, 'projects/zenit-ui/src/lib/theme/init-script.ts');
 
-function argumente(argv) {
+/** Paths of the demo routes in `app.routes.ts`, without the empty redirect. */
+export function demoRouten(quelle) {
+  return [...quelle.matchAll(/\bpath:\s*'([^']*)'/g)].map((m) => m[1]).filter(Boolean);
+}
+
+/** Schemes and accents of `THEME_STANDARD` in `init-script.ts`. */
+export function themeListen(quelle) {
+  const liste = (schluessel) => {
+    const treffer = quelle.match(new RegExp(`\\b${schluessel}:\\s*\\[([^\\]]*)\\]`));
+    if (!treffer) throw new Error(`no ${schluessel} list found in init-script.ts`);
+    return [...treffer[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  };
+  return { schemata: liste('schemes'), akzente: liste('accents') };
+}
+
+/**
+ * Reads the command line. `gueltig` holds the valid `routen`, `schemata` and
+ * `akzente`; an unknown value throws with the valid ones in the message.
+ */
+export function argumente(argv, gueltig) {
   const optionen = {
     routen: [],
     breiten: [1440, 375],
@@ -57,12 +81,23 @@ function argumente(argv) {
     else if (arg === '--focus') optionen.focus.push(argv[++i]);
     else if (arg === '--hover') optionen.hover.push(argv[++i]);
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
-    else optionen.routen.push(arg.replace(/^\//, ''));
+    else optionen.routen.push(arg.replace(/^\/|\/$/g, ''));
   }
   if (optionen.routen.length === 0)
     throw new Error('name at least one demo route, for example: formulare');
-  if (!SCHEMATA.includes(optionen.schema))
-    throw new Error(`--scheme must be one of ${SCHEMATA.join(', ')}`);
+  const unbekannt = optionen.routen.filter((r) => !gueltig.routen.includes(r));
+  if (unbekannt.length > 0)
+    throw new Error(
+      `unknown demo route ${unbekannt.join(', ')}, valid routes: ${gueltig.routen.join(', ')}`,
+    );
+  if (!gueltig.schemata.includes(optionen.schema))
+    throw new Error(
+      `unknown --scheme ${optionen.schema}, valid schemes: ${gueltig.schemata.join(', ')}`,
+    );
+  if (!gueltig.akzente.includes(optionen.akzent))
+    throw new Error(
+      `unknown --accent ${optionen.akzent}, valid accents: ${gueltig.akzente.join(', ')}`,
+    );
   if (optionen.breiten.some((b) => !Number.isInteger(b) || b < 320))
     throw new Error('--widths takes pixel widths of at least 320');
   return optionen;
@@ -105,7 +140,7 @@ async function serverStarten() {
 }
 
 /** Uses the browser the installed Playwright expects, else the preinstalled one of the cloud image. */
-async function browserStarten() {
+async function browserStarten(chromium) {
   try {
     return await chromium.launch();
   } catch (fehler) {
@@ -141,79 +176,93 @@ async function nahaufnahme(seite, art, selektor, datei) {
   console.log(`  ${art} ${selektor}: ${datei}`);
 }
 
-const optionen = argumente(process.argv.slice(2));
-mkdirSync(ZIEL, { recursive: true });
-const { url, stoppen } = optionen.url
-  ? { url: optionen.url, stoppen: () => {} }
-  : await serverStarten();
-const browser = await browserStarten();
-let verstoesse = 0;
-
-try {
-  for (const route of optionen.routen) {
-    for (const breite of optionen.breiten) {
-      const kontext = await browser.newContext({
-        viewport: { width: breite, height: 900 },
-        deviceScaleFactor: 1,
-        locale: 'de-DE',
-        timezoneId: 'Europe/Berlin',
-        reducedMotion: 'reduce',
-      });
-      await kontext.addInitScript(
-        ([schluessel, wert]) => window.localStorage.setItem(schluessel, wert),
-        ['zenit-theme', JSON.stringify({ scheme: optionen.schema, accent: optionen.akzent })],
-      );
-      const seite = await kontext.newPage();
-      await seite.goto(`${url}/${route}`);
-      await seite.locator('main h1').first().waitFor();
-      await seite.evaluate(() => document.fonts.ready.then(() => true));
-
-      const datei = join(
-        ZIEL,
-        `${route.replaceAll('/', '_')}-${optionen.schema}-${optionen.akzent}-${breite}.png`,
-      );
-      await seite.screenshot({ path: datei, fullPage: true });
-      const { hoehe, ueberlauf } = await seite.evaluate(() => ({
-        hoehe: document.documentElement.scrollHeight,
-        ueberlauf: document.documentElement.scrollWidth - window.innerWidth,
-      }));
-      const abschnitte = Math.ceil(hoehe / 900);
-      for (let n = 0; n < abschnitte; n++) {
-        const y = n * 900;
-        await seite.screenshot({
-          path: datei.replace(/\.png$/, `-s${n + 1}.png`),
-          fullPage: true,
-          clip: { x: 0, y, width: breite, height: Math.min(900, hoehe - y) },
-        });
-      }
-      console.log(
-        `${datei} (${abschnitte} slices -s1..-s${abschnitte})${ueberlauf > 0 ? `  horizontal overflow ${ueberlauf}px` : ''}`,
-      );
-
-      if (optionen.axe) {
-        const ergebnis = await new AxeBuilder({ page: seite })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-          .analyze();
-        for (const v of ergebnis.violations) {
-          verstoesse++;
-          const ziele = v.nodes
-            .slice(0, 3)
-            .map((n) => n.target.join(' '))
-            .join(' | ');
-          console.log(`  axe ${v.id} (${v.impact}): ${v.help} -> ${ziele}`);
-        }
-        if (ergebnis.violations.length === 0) console.log('  axe: no violations');
-      }
-      for (const art of ['focus', 'hover']) {
-        for (const [n, selektor] of optionen[art].entries()) {
-          await nahaufnahme(seite, art, selektor, datei.replace(/\.png$/, `-${art}${n + 1}.png`));
-        }
-      }
-      await kontext.close();
-    }
+if (process.argv[1]?.endsWith('design-shot.mjs')) {
+  let optionen;
+  try {
+    optionen = argumente(process.argv.slice(2), {
+      routen: demoRouten(readFileSync(ROUTEN_DATEI, 'utf8')),
+      ...themeListen(readFileSync(THEME_DATEI, 'utf8')),
+    });
+  } catch (fehler) {
+    console.error(`design:shot: ${fehler.message}`);
+    process.exit(2);
   }
-} finally {
-  await browser.close();
-  stoppen();
+  // Loaded here, not at the top, so the spec can import the argument checks alone.
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  const { chromium } = await import('@playwright/test');
+  mkdirSync(ZIEL, { recursive: true });
+  const { url, stoppen } = optionen.url
+    ? { url: optionen.url, stoppen: () => {} }
+    : await serverStarten();
+  const browser = await browserStarten(chromium);
+  let verstoesse = 0;
+
+  try {
+    for (const route of optionen.routen) {
+      for (const breite of optionen.breiten) {
+        const kontext = await browser.newContext({
+          viewport: { width: breite, height: 900 },
+          deviceScaleFactor: 1,
+          locale: 'de-DE',
+          timezoneId: 'Europe/Berlin',
+          reducedMotion: 'reduce',
+        });
+        await kontext.addInitScript(
+          ([schluessel, wert]) => window.localStorage.setItem(schluessel, wert),
+          ['zenit-theme', JSON.stringify({ scheme: optionen.schema, accent: optionen.akzent })],
+        );
+        const seite = await kontext.newPage();
+        await seite.goto(`${url}/${route}`);
+        await seite.locator('main h1').first().waitFor();
+        await seite.evaluate(() => document.fonts.ready.then(() => true));
+
+        const datei = join(
+          ZIEL,
+          `${route.replaceAll('/', '_')}-${optionen.schema}-${optionen.akzent}-${breite}.png`,
+        );
+        await seite.screenshot({ path: datei, fullPage: true });
+        const { hoehe, ueberlauf } = await seite.evaluate(() => ({
+          hoehe: document.documentElement.scrollHeight,
+          ueberlauf: document.documentElement.scrollWidth - window.innerWidth,
+        }));
+        const abschnitte = Math.ceil(hoehe / 900);
+        for (let n = 0; n < abschnitte; n++) {
+          const y = n * 900;
+          await seite.screenshot({
+            path: datei.replace(/\.png$/, `-s${n + 1}.png`),
+            fullPage: true,
+            clip: { x: 0, y, width: breite, height: Math.min(900, hoehe - y) },
+          });
+        }
+        console.log(
+          `${datei} (${abschnitte} slices -s1..-s${abschnitte})${ueberlauf > 0 ? `  horizontal overflow ${ueberlauf}px` : ''}`,
+        );
+
+        if (optionen.axe) {
+          const ergebnis = await new AxeBuilder({ page: seite })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+            .analyze();
+          for (const v of ergebnis.violations) {
+            verstoesse++;
+            const ziele = v.nodes
+              .slice(0, 3)
+              .map((n) => n.target.join(' '))
+              .join(' | ');
+            console.log(`  axe ${v.id} (${v.impact}): ${v.help} -> ${ziele}`);
+          }
+          if (ergebnis.violations.length === 0) console.log('  axe: no violations');
+        }
+        for (const art of ['focus', 'hover']) {
+          for (const [n, selektor] of optionen[art].entries()) {
+            await nahaufnahme(seite, art, selektor, datei.replace(/\.png$/, `-${art}${n + 1}.png`));
+          }
+        }
+        await kontext.close();
+      }
+    }
+  } finally {
+    await browser.close();
+    stoppen();
+  }
+  process.exit(verstoesse > 0 ? 1 : 0);
 }
-process.exit(verstoesse > 0 ? 1 : 0);
