@@ -3,7 +3,14 @@
  * Content gate for the packed library: what `npm pack` wrote into the tarball
  * is exactly the built package and nothing else.
  *
- *   node tools/check-pack.mjs <file.tgz>
+ *   node tools/check-pack.mjs                     packs dist/zenit-ui and checks that
+ *   node tools/check-pack.mjs <file.tgz>…         checks each given tarball
+ *   node tools/check-pack.mjs --pack <file.tgz>…  both
+ *
+ * Without a file (`npm run check:pack`, part of `npm run check`) it runs
+ * `npm pack ./dist/zenit-ui` into a fresh temporary folder, checks exactly the
+ * file npm reports and removes the folder again, so a stale tarball from an
+ * earlier version in `pack/` is never the one checked.
  *
  * Reads the tarball itself, not `dist/zenit-ui`, because the tarball is what
  * the publish job uploads. Plain Node (zlib plus a ustar reader), so it runs
@@ -28,8 +35,10 @@
  * - the tarball grows past the size limits below.
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, posix, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -239,13 +248,56 @@ export function packProblems({ packedSize, files, expectedName, expectedVersion,
   return { problems, unpacked };
 }
 
-if (process.argv[1]?.endsWith('check-pack.mjs')) {
-  const file = process.argv[2];
-  if (!file) {
-    console.error('usage: node tools/check-pack.mjs <file.tgz>');
+/**
+ * What the command line asks for: `--pack` or no file packs `dist/zenit-ui`
+ * afresh, every other argument is a tarball to check. A glob such as
+ * `pack/*.tgz` can expand to several files; each of them is checked.
+ *
+ * @param {string[]} args the arguments after the script name
+ * @returns {{ pack: boolean, files: string[] }}
+ */
+export function cliTargets(args) {
+  const files = args.filter((arg) => arg !== '--pack');
+  return { pack: files.length === 0 || args.includes('--pack'), files };
+}
+
+/**
+ * Checks every file with `check` and reports which failed.
+ *
+ * @param {string[]} files tarballs to check
+ * @param {(file: string) => string[]} check problems of one tarball
+ * @returns {string[]} the files with at least one problem
+ */
+export function checkAll(files, check) {
+  return files.filter((file) => check(file).length > 0);
+}
+
+/** `npm pack ./dist/zenit-ui` into a fresh temporary folder; returns the tarball and the folder. */
+function packDist() {
+  const dist = resolve(ROOT, 'dist/zenit-ui');
+  if (!existsSync(resolve(dist, 'package.json'))) {
+    console.error('check-pack: dist/zenit-ui/package.json is missing, run npm run build:lib first');
     process.exit(2);
   }
+  const dir = mkdtempSync(join(tmpdir(), 'zenit-ui-pack-'));
+  // npm is a .cmd on Windows, which only a shell starts; the paths carry no user input.
+  const run = spawnSync('npm', ['pack', dist, '--pack-destination', dir, '--json'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  if (run.status !== 0) {
+    rmSync(dir, { recursive: true, force: true });
+    console.error(`check-pack: npm pack failed with exit code ${run.status}`);
+    process.exit(2);
+  }
+  const [{ filename }] = JSON.parse(run.stdout);
+  return { file: join(dir, filename), dir };
+}
 
+/** Problems of one tarball on disk, printed as they are found. */
+function checkFile(file) {
   const packed = readFileSync(file);
   const files = entries(gunzipSync(packed));
   const { problems, unpacked } = packProblems({
@@ -262,9 +314,21 @@ if (process.argv[1]?.endsWith('check-pack.mjs')) {
   console.log(
     `${file}: ${files.length} files, ${kb(packed.length)} packed, ${kb(unpacked)} unpacked`,
   );
-  if (problems.length) {
-    for (const p of problems) console.error(`  ${p}`);
-    console.error(`check-pack: ${problems.length} problem(s)`);
+  for (const p of problems) console.error(`  ${p}`);
+  return problems;
+}
+
+if (process.argv[1]?.endsWith('check-pack.mjs')) {
+  const { pack, files } = cliTargets(process.argv.slice(2));
+  const fresh = pack ? packDist() : undefined;
+  let failed;
+  try {
+    failed = checkAll(fresh ? [...files, fresh.file] : files, checkFile);
+  } finally {
+    if (fresh) rmSync(fresh.dir, { recursive: true, force: true });
+  }
+  if (failed.length) {
+    console.error(`check-pack: problems in ${failed.join(', ')}`);
     process.exit(1);
   }
   console.log('check-pack: ok');

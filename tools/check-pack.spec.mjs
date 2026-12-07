@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { entries, manifestTargetProblems, packProblems } from './check-pack.mjs';
+import {
+  checkAll,
+  cliTargets,
+  entries,
+  manifestTargetProblems,
+  packProblems,
+} from './check-pack.mjs';
 
 const LICENSE = 'MIT License\n';
 const NAME = '@zenit-hosting/zenit-ui';
@@ -272,5 +278,40 @@ describe('manifestTargetProblems', () => {
   it('reports a collection that is not JSON', () => {
     const problems = manifestTargetProblems({ schematics: 'c.json' }, ['c.json'], () => '{');
     expect(problems).toEqual(['c.json: not valid JSON']);
+  });
+});
+
+// `node tools/check-pack.mjs pack/*.tgz` used to read only the first argument: after a
+// version bump next to a stale tarball, the shell expanded two files and the old one was
+// the only one checked.
+describe('cliTargets and checkAll', () => {
+  it('packs dist/zenit-ui when no file is given', () => {
+    expect(cliTargets([])).toEqual({ pack: true, files: [] });
+    expect(cliTargets(['--pack'])).toEqual({ pack: true, files: [] });
+  });
+
+  it('checks the given files without packing', () => {
+    expect(cliTargets(['pack/a-0.2.4.tgz', 'pack/a-0.2.5.tgz'])).toEqual({
+      pack: false,
+      files: ['pack/a-0.2.4.tgz', 'pack/a-0.2.5.tgz'],
+    });
+  });
+
+  it('packs and checks the given files with --pack', () => {
+    expect(cliTargets(['a.tgz', '--pack'])).toEqual({ pack: true, files: ['a.tgz'] });
+  });
+
+  it('checks every file and names each one with problems', () => {
+    const seen = [];
+    const failed = checkAll(['old.tgz', 'new.tgz', 'other.tgz'], (file) => {
+      seen.push(file);
+      return file === 'new.tgz' ? [] : ['package.json: version 0.2.4, expected 0.2.5'];
+    });
+    expect(seen).toEqual(['old.tgz', 'new.tgz', 'other.tgz']);
+    expect(failed).toEqual(['old.tgz', 'other.tgz']);
+  });
+
+  it('passes when every file passes', () => {
+    expect(checkAll(['a.tgz', 'b.tgz'], () => [])).toEqual([]);
   });
 });
