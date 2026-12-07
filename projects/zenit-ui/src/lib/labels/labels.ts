@@ -68,6 +68,34 @@ export interface ZLabels {
   /** Accessible name of the scrollable region `z-table-container`. */
   tableRegion: string;
 
+  /**
+   * Announcement of `th[zSortHeader]` after a click that sorts its column in
+   * ascending order. The focus stays on the button, so the changed `aria-sort`
+   * of the cell would go unheard.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, aufsteigend sortiert`.
+   */
+  sortAscending: (column: string) => string;
+
+  /**
+   * Announcement of `th[zSortHeader]` after a click that sorts its column in
+   * descending order.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, absteigend sortiert`.
+   */
+  sortDescending: (column: string) => string;
+
+  /**
+   * Announcement of `th[zSortHeader]` after a click that takes the sorting off
+   * its column.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, nicht sortiert`.
+   */
+  sortNone: (column: string) => string;
+
   /** Caption of the "Ändern" button on a finished step of `z-wizard-step`. */
   wizardEdit: string;
 
@@ -260,6 +288,9 @@ export const Z_LABELS_DE = {
   headerMenu: 'Menü',
   toastClose: 'Schließen',
   tableRegion: 'Tabelle, seitlich scrollbar',
+  sortAscending: (column) => `${column}, aufsteigend sortiert`,
+  sortDescending: (column) => `${column}, absteigend sortiert`,
+  sortNone: (column) => `${column}, nicht sortiert`,
   wizardEdit: 'Ändern',
   stepDone: 'erledigt',
   stepCurrent: 'aktuell',
@@ -313,6 +344,9 @@ export const Z_LABELS_EN = {
   headerMenu: 'Menu',
   toastClose: 'Close',
   tableRegion: 'Table, scrollable horizontally',
+  sortAscending: (column) => `${column}, sorted ascending`,
+  sortDescending: (column) => `${column}, sorted descending`,
+  sortNone: (column) => `${column}, not sorted`,
   wizardEdit: 'Change',
   stepDone: 'done',
   stepCurrent: 'current',

@@ -776,6 +776,34 @@ test.describe('Pagination on /daten', () => {
   });
 });
 
+test.describe('Sort header on /daten', () => {
+  test('Enter on a header cycles the sort and announces each state', async ({ page }) => {
+    await seite(page, 'daten');
+    const zelle = page.locator('th[zSortHeader="name"]').first();
+    const knopf = zelle.getByRole('button', { name: 'Name' });
+    // The CDK LiveAnnouncer keeps one polite live region at the end of <body>.
+    const ansage = page.locator('.cdk-live-announcer-element');
+
+    // The page opens sorted by name, ascending.
+    await expect(zelle).toHaveAttribute('aria-sort', 'ascending');
+
+    await knopf.focus();
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'descending');
+    await expect(ansage).toHaveText('Name, absteigend sortiert');
+    await expect(knopf).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'none');
+    await expect(ansage).toHaveText('Name, nicht sortiert');
+
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'ascending');
+    await expect(ansage).toHaveText('Name, aufsteigend sortiert');
+    await expect(ansage).toHaveAttribute('aria-live', 'polite');
+  });
+});
+
 test.describe('Console and Faq on /werkzeuge', () => {
   test('Enter sends a command, clears the input and ArrowUp brings it back', async ({ page }) => {
     await seite(page, 'werkzeuge');
