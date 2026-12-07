@@ -27,7 +27,7 @@ npm run check:snippets # the example app still shows its own sources
 npm run e2e            # Playwright with axe over the demo pages
 npm run e2e:beispiel   # the same checks over the example application
 npm run e2e:update     # accept new reference screenshots
-npm run docs:api       # TypeDoc reference into docs/api (git-ignored)
+npm run docs:api       # TypeDoc reference into docs/api (git-ignored), fails on any warning
 npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
 npm run check:docs     # selectors and imports in docs/components/ exist in the library
 npm run check:links    # relative links in every tracked *.md resolve, docs/components/README.md lists every guide

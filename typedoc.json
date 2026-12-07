@@ -15,6 +15,7 @@
     "includeGroups": true
   },
   "skipErrorChecking": true,
+  "treatWarningsAsErrors": true,
   "disableSources": true,
   "validation": {
     "notExported": false,
