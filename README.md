@@ -60,6 +60,7 @@ npm run e2e:beispiel   # the same checks over the example app, in all three sche
 npm run docs:api       # TypeDoc reference into docs/api
 npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
 npm run check:docs     # selectors and imports in docs/components/ exist in the library
+npm run check:links    # relative links in every tracked *.md resolve, docs/components/README.md lists every guide
 npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
 npm run test:tools     # unit tests of the scripts in tools/
 npm run check          # everything above except the Playwright runs

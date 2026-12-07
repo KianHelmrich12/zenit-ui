@@ -54,6 +54,8 @@ jobs:
       - run: npm run check:order
       # Selectors, inputs and imports in docs/components/ exist in the library.
       - run: npm run check:docs
+      # Relative Markdown links resolve, and the guide index lists every guide.
+      - run: npm run check:links
       # The Component API table of the npm README lists every public selector,
       # input, model and output, and nothing else.
       - run: npm run check:readme
