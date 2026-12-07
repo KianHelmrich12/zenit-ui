@@ -173,9 +173,15 @@ describe('ZTokenAttribut', () => {
     vi.stubGlobal('ngDevMode', false);
     try {
       const el = document.createElement('input');
-      new ZTokenAttribut(el, 'aria-describedby', 'vorn').setze('a');
+      const erster = new ZTokenAttribut(el, 'aria-describedby', 'vorn');
+      const zweiter = new ZTokenAttribut(el, 'aria-describedby', 'vorn');
+      erster.setze('a');
 
-      expect(() => new ZTokenAttribut(el, 'aria-describedby', 'vorn').setze('b')).not.toThrow();
+      expect(() => zweiter.setze('b')).not.toThrow();
+      // Both writers stop observing before ngDevMode comes back; two live writers on the
+      // same end would otherwise answer each other and the dev check would throw later.
+      erster.loese();
+      zweiter.loese();
     } finally {
       vi.unstubAllGlobals();
     }
