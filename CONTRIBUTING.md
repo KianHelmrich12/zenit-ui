@@ -21,7 +21,7 @@ ng build ui-demo       # build the demo application
 npm run build:beispiel # library, snippets and the example application
 ng test zenit-ui       # unit tests of the library
 npm run test:beispiel:jit # example app specs against the unlinked package, as an installed consumer runs them
-npm run test:schematics # the ng add schematic against generated fixtures
+npm run test:schematics # the ng-add and migrate-material schematics against generated fixtures
 npm run check:themes   # contrast gate over every scheme and accent
 npm run check:snippets # the example app still shows its own sources
 npm run e2e            # Playwright with axe over the demo pages

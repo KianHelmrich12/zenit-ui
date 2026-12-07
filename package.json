@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve ui-demo",
     "build:lib": "npm run docs:llms && ng build zenit-ui && node tools/build-schematics.mjs",
     "build": "npm run build:lib && ng build ui-demo",
     "build:beispiel": "npm run build:lib && npm run snippets && ng build beispiel-app",
@@ -18,7 +18,7 @@
     "test:beispiel:jit": "ng run beispiel-app:test-jit --watch=false",
     "test:schematics": "node tools/test-schematics.mjs",
     "test:tools": "vitest run tools",
-    "watch": "ng build --watch --configuration development",
+    "watch": "ng build zenit-ui --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint && tsc -p tsconfig.e2e.json",
     "lint:css": "stylelint \"projects/**/*.css\"",

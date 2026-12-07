@@ -50,7 +50,7 @@ Never `npm i zenit-ui` or `ng add zenit-ui`: the unscoped name on npm belongs to
 npm run build:lib      # library into dist/zenit-ui plus the compiled schematics
 npm run build          # build:lib and ng build ui-demo
 ng test zenit-ui       # unit tests of the library
-npm run test:schematics # the ng add schematic against generated fixtures
+npm run test:schematics # the ng-add and migrate-material schematics against generated fixtures
 npm run check:themes   # contrast gate over every scheme and accent
 npm run check:snippets # the example app still shows its own sources
 npm run lint           # ESLint over library, demo and example app
