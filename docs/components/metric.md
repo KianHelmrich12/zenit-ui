@@ -92,7 +92,7 @@ loading, the panel around it sets `busy` and shows skeleton lines.
 - The bar is a `role="meter"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` set
   to the clamped percentage and `aria-label` taken from `label`.
 - `aria-valuetext` gives the screen reader the whole statement, not only the number: the percentage
-  in German number format (comma, at most one decimal, non-breaking space before `%`), then `value`
+  in the format of the `metricPercent` label (German by default: comma, at most one decimal, non-breaking space before `%`), then `value`
   and `unit` unless they only repeat the percentage, then the status word `Warnung` from 80 percent
   or `kritisch` from 95 percent. Percentage format and status words come from the label keys
   `metricPercent`, `metricWarning` and `metricCritical` (see [Labels](../labels.md)); with

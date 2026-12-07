@@ -105,7 +105,7 @@ The alert itself has no hover, focus or disabled state; the button inside it doe
 
 - An alert is static page content and not a live region. It gets no `role="alert"`: what arrives
   while the page is being read is announced by a toast instead.
-- The colour lies on the surface and the icon only. The title says in words what the state is.
+- The colour lies on the surface and the icon only. A title that names the state helps everyone; the hidden status word below covers alerts whose title does not.
 - For every status except `neutral`, a visually hidden status word with a colon comes first in
   `.z-alert__text`, so a screen reader reads "Fehler: Installation fehlgeschlagen" even when the
   title does not name the state. The words come from the label registry: `statusInfo`
