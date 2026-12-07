@@ -11,6 +11,8 @@ Ein Release ist ein Merge. Niemand setzt einen Tag von Hand.
 4. Committen, PR nach `main`, mergen.
 5. `.github/workflows/publish.yml` sieht die geänderte Version, prüft und baut alles, veröffentlicht auf npm (`latest`, Vorabversionen als `next`) und legt den Tag `v<version>` und ein GitHub-Release mit dem CHANGELOG-Abschnitt als Text an.
 
+Eine Version unter dem aktuellen `latest` auf npm, etwa ein Hotfix 0.1.9 für eine ältere Reihe, bekommt den dist-tag `wartung` und wird auf GitHub nicht zum „Latest“-Release; `latest` geht nie auf eine ältere Version zurück (`tools/check-release.mjs`).
+
 Ist die Version schon auf npm, tut der Push nichts. Fehlt der CHANGELOG-Abschnitt, ist der Lauf rot (`tools/check-release.mjs`). Ein von Hand gepushter Tag, ein im Browser angelegtes Release oder „Run workflow“ in Actions laufen weiter über denselben Workflow.
 
 Consumer ziehen neue Versionen selbst nach: Das Frontend hat dafür `.github/workflows/zenit-ui-update.yml`, das nach einer neuen Version sucht und einen PR öffnet.
@@ -89,7 +91,7 @@ Neben dem Weg über GitHub gibt es weiter die GitLab-CI (`.gitlab-ci.yml`). Sie 
 3. Lokal unter Windows `npm run check`, `npm run e2e` und `npm run e2e:beispiel` grün. Die Screenshot-Tests laufen in der GitLab-CI nicht (Begründung am Anfang von `.gitlab-ci.yml`), sie sind hier die einzige Prüfung.
 4. Committen, per MR nach `main` mergen.
 5. Auf `main` taggen und den Tag zu GitLab pushen: `git tag -a v<version> -m "zenit-ui <version>"`, `git push <gitlab-remote> v<version>`.
-6. Die Tag-Pipeline prüft alles noch einmal und veröffentlicht. Vorabversionen bekommen den dist-tag `next`, alle anderen `latest`.
+6. Die Tag-Pipeline prüft alles noch einmal und veröffentlicht. Vorabversionen bekommen den dist-tag `next`, alle anderen `latest`. Anders als der Weg über GitHub vergleicht die GitLab-CI dabei nicht mit dem aktuellen `latest`: Einen Hotfix für eine ältere Reihe hier nicht taggen, sonst zeigt `latest` danach auf ihn.
 
 Eine Version wird nie zweimal veröffentlicht. Ist sie schon in der Registry, bricht die Pipeline ab; dann Version heben und neu taggen.
 

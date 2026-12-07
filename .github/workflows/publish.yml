@@ -65,6 +65,8 @@ jobs:
     outputs:
       publish: ${{ steps.check.outputs.publish }}
       version: ${{ steps.check.outputs.version }}
+      # latest, next or wartung: a version below the current latest never takes latest.
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -140,13 +142,13 @@ jobs:
           npm pack ./dist/zenit-ui --pack-destination pack
           node tools/check-pack.mjs pack/*.tgz
 
+      # The dist-tag comes from check-release: next for a prerelease, latest only above the
+      # current latest, wartung for a lower version (a hotfix of an older line).
       - name: Veröffentlichen
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          VERSION="$(node -p "require('./projects/zenit-ui/package.json').version")"
-          case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
-          npm publish ./pack/*.tgz --access public --tag "$TAG" --provenance
+          DIST_TAG: ${{ needs.pruefen.outputs.tag }}
+        run: npm publish ./pack/*.tgz --access public --tag "$DIST_TAG" --provenance
 
       # Tag und GitHub-Release mit dem CHANGELOG-Abschnitt. Gibt es das Release schon (von Hand
       # im Browser angelegt), bleibt es, wie es ist.
@@ -154,6 +156,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.pruefen.outputs.version }}
+          DIST_TAG: ${{ needs.pruefen.outputs.tag }}
         run: |
           node tools/release-notes.mjs "$VERSION" > release-notes.md
           if gh release view "v$VERSION" >/dev/null 2>&1; then
@@ -161,4 +164,6 @@ jobs:
             exit 0
           fi
           case "$VERSION" in *-*) PRE=--prerelease ;; *) PRE= ;; esac
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "zenit-ui $VERSION" --notes-file release-notes.md $PRE
+          # Only the version that took npm latest becomes the GitHub "Latest" release.
+          if [ "$DIST_TAG" = latest ]; then LATEST=--latest; else LATEST=--latest=false; fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "zenit-ui $VERSION" --notes-file release-notes.md $PRE $LATEST
