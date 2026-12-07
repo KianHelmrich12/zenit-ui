@@ -1,5 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+/** Percentage in German number format: comma as decimal mark, at most one decimal. */
+const PROZENT = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** Non-breaking space U+00A0 between number and unit. */
+const NBSP = '\u00a0';
+
+/** Collapses every kind of whitespace, so "89 %" and "89&nbsp;%" compare equal. */
+function normalisiert(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Row of metrics inside ONE panel, laid out as columns separated by 1px lines.
  *
@@ -34,9 +45,13 @@ export class ZMetrics {}
  *
  * The bar is `<div class="z-meter" role="meter">` with `aria-valuemin="0"`,
  * `aria-valuemax="100"`, `aria-valuenow` set to the clamped percentage and
- * `aria-label` taken from {@link label}. From 80 percent it adds
- * `z-meter--warning`, from 95 percent `z-meter--danger`. Colour never carries
- * the meaning alone: the caller repeats the value in {@link sub}.
+ * `aria-label` taken from {@link label}. `aria-valuetext` reads the percentage
+ * in German number format, followed by {@link value} and {@link unit} when they
+ * say something else, and from 80 percent the status word: for example
+ * "89&nbsp;%, 21,4 / 24&nbsp;GB, Warnung". From 80 percent the bar adds
+ * `z-meter--warning`, from 95 percent `z-meter--danger` with the word
+ * "kritisch". Colour never carries the meaning alone: the caller repeats the
+ * value in {@link sub}.
  *
  * @example
  * ```html
@@ -59,6 +74,7 @@ export class ZMetrics {}
         aria-valuemin="0"
         aria-valuemax="100"
         [attr.aria-valuenow]="anteil()"
+        [attr.aria-valuetext]="werttext()"
         [attr.aria-label]="label()"
       >
         <span class="z-meter__fill" [style.width.%]="anteil()"></span>
@@ -121,4 +137,31 @@ export class ZMetric {
   });
   protected readonly fehler = computed(() => (this.anteil() ?? 0) >= 95);
   protected readonly warnung = computed(() => (this.anteil() ?? 0) >= 80 && !this.fehler());
+
+  /**
+   * Spoken value of the bar: percentage, then value and unit unless they only
+   * repeat the percentage, then the status word from 80 percent.
+   */
+  protected readonly werttext = computed(() => {
+    const anteil = this.anteil();
+    if (anteil === null) {
+      return null;
+    }
+    const prozent = `${PROZENT.format(anteil)}${NBSP}%`;
+    const teile = [prozent];
+    const wert = normalisiert(this.value());
+    if (wert) {
+      const einheit = normalisiert(this.unit());
+      const angabe = einheit ? `${wert}${NBSP}${einheit}` : wert;
+      if (normalisiert(angabe) !== normalisiert(prozent)) {
+        teile.push(angabe);
+      }
+    }
+    if (this.fehler()) {
+      teile.push('kritisch');
+    } else if (this.warnung()) {
+      teile.push('Warnung');
+    }
+    return teile.join(', ');
+  });
 }
