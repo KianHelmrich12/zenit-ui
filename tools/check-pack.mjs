@@ -21,11 +21,15 @@
  *   `@zenit-hosting/zenit-ui`) and the version of projects/zenit-ui/package.json,
  * - `package.json` does not declare `"license": "MIT"`, or `LICENSE` is missing
  *   or differs from the LICENSE at the repository root,
+ * - a file named by `package.json` is not in the tarball: every target of
+ *   `exports` (a `*` pattern needs at least one match), `main`, `module`,
+ *   `types`, `typings` and `schematics`, plus `factory` and `schema` of every
+ *   schematic in that collection,
  * - the tarball grows past the size limits below.
  */
 
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -95,6 +99,83 @@ export function entries(tar) {
   return found;
 }
 
+/** `./a/b` and `a/b` name the same file of the package. */
+const clean = (target) => target.replace(/^\.\//, '');
+
+/** Every string target of an `exports` value: conditions, fallbacks and subpaths alike. */
+function exportTargets(value, subpath = '.') {
+  if (typeof value === 'string') return [{ subpath, target: value }];
+  if (Array.isArray(value)) return value.flatMap((v) => exportTargets(v, subpath));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, v]) =>
+      exportTargets(v, key.startsWith('.') ? key : subpath),
+    );
+  }
+  return []; // null excludes a subpath on purpose
+}
+
+/** True when `target` (a path or a `*` pattern of `exports`) names a file in `paths`. */
+function resolves(target, paths) {
+  const rel = clean(target);
+  if (!rel.includes('*')) return paths.has(rel);
+  const parts = rel.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`^${parts.join('.+')}$`);
+  return [...paths].some((p) => re.test(p));
+}
+
+/**
+ * Files that the manifest names but the tarball lacks.
+ *
+ * @param {Record<string, unknown>} manifest the packed package.json
+ * @param {Iterable<string>} packagePaths paths of the packed files, relative to `package/`
+ * @param {(path: string) => string | undefined} read content of a packed file
+ * @returns {string[]} one message per missing file
+ */
+export function manifestTargetProblems(manifest, packagePaths, read = () => undefined) {
+  const paths = new Set(packagePaths);
+  const problems = [];
+  for (const field of ['main', 'module', 'types', 'typings', 'schematics']) {
+    const target = manifest[field];
+    if (target === undefined) continue;
+    if (typeof target !== 'string' || !paths.has(clean(target))) {
+      problems.push(`package.json: ${field} ${JSON.stringify(target)} is not in the tarball`);
+    }
+  }
+  if (manifest.exports !== undefined) {
+    for (const { subpath, target } of exportTargets(manifest.exports)) {
+      if (!target.startsWith('./')) {
+        problems.push(`package.json: exports["${subpath}"] ${target} does not start with ./`);
+      } else if (!resolves(target, paths)) {
+        problems.push(`package.json: exports["${subpath}"] ${target} is not in the tarball`);
+      }
+    }
+  }
+  const collectionPath = typeof manifest.schematics === 'string' && clean(manifest.schematics);
+  const collection = collectionPath && read(collectionPath);
+  if (collection) {
+    const dir = posix.dirname(collectionPath);
+    const inPackage = (rel) => posix.join(dir, rel);
+    let schematics = {};
+    try {
+      schematics = JSON.parse(collection).schematics ?? {};
+    } catch {
+      problems.push(`${collectionPath}: not valid JSON`);
+    }
+    for (const [name, { factory, schema }] of Object.entries(schematics)) {
+      if (factory) {
+        const base = inPackage(factory.split('#')[0]);
+        if (![base, `${base}.js`, `${base}/index.js`].some((p) => paths.has(p))) {
+          problems.push(`${collectionPath}: factory ${factory} of ${name} is not in the tarball`);
+        }
+      }
+      if (schema && !paths.has(inPackage(schema))) {
+        problems.push(`${collectionPath}: schema ${schema} of ${name} is not in the tarball`);
+      }
+    }
+  }
+  return problems;
+}
+
 /**
  * Every problem of one tarball. `packedSize` is the size of the .tgz, `files`
  * its entries; the expected name, version and LICENSE text come from the caller.
@@ -129,6 +210,12 @@ export function packProblems({ packedSize, files, expectedName, expectedVersion,
     if (!module || !files.some((f) => f.path === `package/${module}`)) {
       problems.push(`package.json: module ${module ?? '(not set)'} is not in the tarball`);
     }
+    // Every other file the manifest names (exports, types, schematics and their factories).
+    const byPath = new Map(files.map((f) => [f.path.slice('package/'.length), f.body]));
+    const { module: _module, ...rest } = JSON.parse(manifest.body.toString('utf8'));
+    problems.push(
+      ...manifestTargetProblems(rest, byPath.keys(), (p) => byPath.get(p)?.toString('utf8')),
+    );
     if (name !== expectedName)
       problems.push(`package.json: name ${name}, expected ${expectedName}`);
     if (version !== expectedVersion) {

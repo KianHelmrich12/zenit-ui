@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entries, packProblems } from './check-pack.mjs';
+import { entries, manifestTargetProblems, packProblems } from './check-pack.mjs';
 
 const LICENSE = 'MIT License\n';
 const NAME = '@zenit-hosting/zenit-ui';
@@ -161,5 +161,116 @@ describe('entries', () => {
     expect(found.map((e) => e.path)).toEqual(['package/package.json', long, 'package/README.md']);
     expect(found[1].body.toString()).toBe('body');
     expect(found[2].body.length).toBe(600);
+  });
+});
+
+/** The manifest ng-packagr writes for 0.2.4, reduced to the fields the check reads. */
+const MANIFEST = {
+  module: 'fesm2022/zenit-hosting-zenit-ui.mjs',
+  typings: 'types/zenit-hosting-zenit-ui.d.ts',
+  schematics: './schematics/collection.json',
+  exports: {
+    './styles/*': { default: './styles/*' },
+    './llms.txt': { default: './llms.txt' },
+    './llms-full.txt': { default: './llms-full.txt' },
+    './package.json': { default: './package.json' },
+    '.': {
+      types: './types/zenit-hosting-zenit-ui.d.ts',
+      default: './fesm2022/zenit-hosting-zenit-ui.mjs',
+    },
+  },
+};
+
+const COLLECTION = JSON.stringify({
+  schematics: {
+    'ng-add': { factory: './ng-add/index#ngAdd', schema: './ng-add/schema.json' },
+  },
+});
+
+const FILES = [
+  'package.json',
+  'llms.txt',
+  'llms-full.txt',
+  'fesm2022/zenit-hosting-zenit-ui.mjs',
+  'types/zenit-hosting-zenit-ui.d.ts',
+  'styles/tokens.css',
+  'schematics/collection.json',
+  'schematics/ng-add/index.js',
+  'schematics/ng-add/schema.json',
+];
+
+const read = (path) => (path === 'schematics/collection.json' ? COLLECTION : undefined);
+const checkManifest = (manifest, files = FILES) => manifestTargetProblems(manifest, files, read);
+const without = (path) => FILES.filter((f) => f !== path);
+
+describe('manifestTargetProblems', () => {
+  it('accepts the manifest of the built package', () => {
+    expect(checkManifest(MANIFEST)).toEqual([]);
+  });
+
+  it('reports a missing target of a conditional export', () => {
+    expect(checkManifest(MANIFEST, without('types/zenit-hosting-zenit-ui.d.ts'))).toEqual([
+      'package.json: typings "types/zenit-hosting-zenit-ui.d.ts" is not in the tarball',
+      'package.json: exports["."] ./types/zenit-hosting-zenit-ui.d.ts is not in the tarball',
+    ]);
+  });
+
+  it('reports a renamed bundle in module and exports', () => {
+    const manifest = {
+      ...MANIFEST,
+      module: 'fesm2022/zenit-ui.mjs',
+      exports: { ...MANIFEST.exports, '.': { default: './fesm2022/zenit-ui.mjs' } },
+    };
+    expect(checkManifest(manifest)).toEqual([
+      'package.json: module "fesm2022/zenit-ui.mjs" is not in the tarball',
+      'package.json: exports["."] ./fesm2022/zenit-ui.mjs is not in the tarball',
+    ]);
+  });
+
+  it('needs at least one file for a pattern export', () => {
+    expect(checkManifest(MANIFEST, without('styles/tokens.css'))).toEqual([
+      'package.json: exports["./styles/*"] ./styles/* is not in the tarball',
+    ]);
+    const manifest = { exports: { './themes/*.css': './themes/*.css' } };
+    expect(checkManifest(manifest, ['themes/dark.css'])).toEqual([]);
+    expect(checkManifest(manifest, ['themes/dark.scss'])).toEqual([
+      'package.json: exports["./themes/*.css"] ./themes/*.css is not in the tarball',
+    ]);
+  });
+
+  it('walks string, array and nested condition exports and skips null', () => {
+    expect(checkManifest({ exports: './index.mjs' }, ['index.mjs'])).toEqual([]);
+    const manifest = {
+      exports: {
+        '.': { node: { import: './a.mjs' }, default: ['./b.mjs', './c.mjs'] },
+        './intern': null,
+      },
+    };
+    expect(checkManifest(manifest, ['a.mjs', 'b.mjs'])).toEqual([
+      'package.json: exports["."] ./c.mjs is not in the tarball',
+    ]);
+  });
+
+  it('rejects export targets outside the package root', () => {
+    expect(checkManifest({ exports: { '.': '../other/index.mjs' } }, [])).toEqual([
+      'package.json: exports["."] ../other/index.mjs does not start with ./',
+    ]);
+  });
+
+  it('reports the schematics collection and its factories and schemas', () => {
+    expect(checkManifest(MANIFEST, without('schematics/collection.json'))).toEqual([
+      'package.json: schematics "./schematics/collection.json" is not in the tarball',
+    ]);
+    expect(checkManifest(MANIFEST, without('schematics/ng-add/index.js'))).toEqual([
+      'schematics/collection.json: factory ./ng-add/index#ngAdd of ng-add is not in the tarball',
+    ]);
+    expect(checkManifest(MANIFEST, without('schematics/ng-add/schema.json'))).toEqual([
+      'schematics/collection.json: schema ./ng-add/schema.json of ng-add is not in the tarball',
+    ]);
+  });
+
+  it('reports a collection that is not JSON', () => {
+    const problems = manifestTargetProblems({ schematics: 'c.json' }, ['c.json'], () => '{');
+    expect(problems).toEqual(['c.json: not valid JSON']);
   });
 });
