@@ -26,6 +26,14 @@
  *     be a member of a class of its block (`xChange` of a model `x` counts).
  *     Field, Option, Method and Slot tables are free.
  *
+ * And for docs/labels.md, read by tools/labels-doc.mjs:
+ *
+ * (g) Every key of the `ZLabels` interface in
+ *     projects/zenit-ui/src/lib/labels/labels.ts has to have exactly one row,
+ *     a backticked key in the first column, in the "## Keys" table of
+ *     docs/labels.md, every row there has to name a key of `ZLabels`, and
+ *     `Z_LABELS_DE` and `Z_LABELS_EN` have to hold exactly those keys.
+ *
  * Classes the public API does not export (ZConfirmDialog, ZTooltipPanel) need
  * no row, and a `selector:` inside a doc comment (the `app-theme-switch`
  * example of ZTheme) is no selector.
@@ -57,6 +65,7 @@ import {
   readOptionsTable,
   schemaOptions,
 } from './schematic-options.mjs';
+import { pruefeLabelsDoku, zLabelsSchluessel } from './labels-doc.mjs';
 
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(WURZEL, 'projects/zenit-ui/src/lib');
@@ -72,6 +81,8 @@ const SCHEMATIC_GUIDES = {
 };
 /** Prose lists of options in the package README: schematic and the words before the list. */
 const README_OPTION_LISTS = [{ schematic: 'ng-add', marker: 'takes the same options' }];
+const LABELS = join(WURZEL, 'projects/zenit-ui/src/lib/labels/labels.ts');
+const LABELS_DOKU = join(WURZEL, 'docs/labels.md');
 
 /**
  * Backticked names per row (first cell) that are no input of a component in
@@ -422,6 +433,8 @@ for (const { schematic, marker } of README_OPTION_LISTS) {
     ),
   );
 }
+const labelsQuelle = readFileSync(LABELS, 'utf8');
+probleme.push(...pruefeLabelsDoku(labelsQuelle, readFileSync(LABELS_DOKU, 'utf8')));
 
 if (probleme.length > 0) {
   console.error(`API tables: ${probleme.length} problem(s)\n`);
@@ -438,4 +451,7 @@ console.log(
 );
 console.log(
   `Schematic options: ${[...schemaOptionen.values()].flat().length} options of ${schemaOptionen.size} schematics, guides and README in sync.`,
+);
+console.log(
+  `Label keys: ${zLabelsSchluessel(labelsQuelle).length} keys of ZLabels in docs/labels.md, Z_LABELS_DE and Z_LABELS_EN, all in sync.`,
 );

@@ -13,7 +13,7 @@ npm run format         # Prettier over projects/**/*.{ts,css,html}
 npm run format:check   # the same as a check, part of npm run check
 npm run build:lib      # library into dist/zenit-ui plus the compiled schematics
 npm run check:order    # source scan: no load-time reference to a class declared further down, no import cycles
-npm run check:readme   # the Component API table of the package README and the API tables of docs/components against every public selector, input and output, the option tables of docs/ng-add.md and docs/migrate-material.md against the schematics' schema.json
+npm run check:readme   # the Component API table of the package README and the API tables of docs/components against every public selector, input and output, the option tables of docs/ng-add.md and docs/migrate-material.md against the schematics' schema.json, and the key table of docs/labels.md against ZLabels and Z_LABELS_EN
 npm run check:bundle   # the built bundle loads in plain Node with the JIT compiler, run after build:lib
 npm run check:ssr      # both applications prerender in plain Node, run after build:lib
 npm run check:ssr beispiel-app # only that one
