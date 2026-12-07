@@ -7,7 +7,7 @@ The workspace holds three projects: the library `zenit-ui` (with the `ng add` sc
 ```bash
 npm ci                 # install exactly what package-lock.json pins
 npm run check          # the local gate, the steps are listed below the block
-npm run lint           # ESLint over library, demo and example app
+npm run lint           # ESLint over library, demo and example app, then tsc -p tsconfig.e2e.json type-checks e2e/ and the Playwright configs
 npm run lint:css       # Stylelint over projects/**/*.css
 npm run format         # Prettier over projects/**/*.{ts,css,html}
 npm run format:check   # the same as a check, part of npm run check

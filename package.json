@@ -20,7 +20,7 @@
     "test:tools": "vitest run tools",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint",
+    "lint": "ng lint && tsc -p tsconfig.e2e.json",
     "lint:css": "stylelint \"projects/**/*.css\"",
     "format": "prettier --write \"projects/**/*.{ts,css,html}\"",
     "format:check": "prettier --check \"projects/**/*.{ts,css,html}\"",
