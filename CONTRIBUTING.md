@@ -31,11 +31,12 @@ npm run docs:api       # TypeDoc reference into docs/api (git-ignored)
 npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
 npm run check:docs     # selectors and imports in docs/components/ exist in the library
 npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
+npm run test:tools     # unit tests of the scripts in tools/
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
 
-`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
+`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics`, `test:tools` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
 
 CI runs on `windows-latest`. The reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
 
@@ -172,7 +173,7 @@ Taken from the acceptance points in `spec/guidelines/00-auftrag.md` and `docs/pa
 The library is published on npmjs.org as `@zenit-hosting/zenit-ui`, and a release is a merge to `main`:
 
 1. Write the notes under `## [Unreleased]` in `CHANGELOG.md`, as with every change.
-2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops.
+2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops. The release pull request needs no label `kein-changelog`: the changelog gate counts the new version section as the entry.
 3. Wait for the required check "CI ok" of the pull request. The screenshot baselines exist for Windows only: the job "Playwright (Windows)" of `.github/workflows/ci.yml` runs them, `publish.yml` runs on Linux and skips them.
 4. PR to `main`, merge.
 

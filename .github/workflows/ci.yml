@@ -57,6 +57,8 @@ jobs:
       # The Component API table of the npm README lists every public selector,
       # input, model and output, and nothing else.
       - run: npm run check:readme
+      # Unit tests of the repo tools (changelog gate).
+      - run: npm run test:tools
 
   # Only in pull requests: a change to the package needs a CHANGELOG entry.
   changelog:

@@ -61,6 +61,7 @@ npm run docs:api       # TypeDoc reference into docs/api
 npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
 npm run check:docs     # selectors and imports in docs/components/ exist in the library
 npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
+npm run test:tools     # unit tests of the scripts in tools/
 npm run check          # everything above except the Playwright runs
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
