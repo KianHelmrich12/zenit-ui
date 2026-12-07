@@ -17,7 +17,7 @@
     "check:ssr": "node tools/check-ssr.mjs",
     "test:beispiel:jit": "ng run beispiel-app:test-jit --watch=false",
     "test:schematics": "node tools/test-schematics.mjs",
-    "test:tools": "vitest run tools",
+    "test:tools": "vitest run --dir tools",
     "watch": "ng build zenit-ui --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint && tsc -p tsconfig.e2e.json",

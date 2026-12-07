@@ -45,3 +45,13 @@ describe('CONTRIBUTING.md and scripts.check', () => {
     expect(paragraph).toContain('the unit tests of `zenit-ui` and of `beispiel-app`');
   });
 });
+
+describe('scripts["test:tools"]', () => {
+  // A bare `vitest run tools` treats `tools` as a file-name filter and also
+  // collects tools/*.spec.mjs inside the git-ignored agent worktrees
+  // (.claude/worktrees/, .worktrees/), so stale copies ran next to the real
+  // specs. `--dir tools` makes tools/ the only root.
+  it('scopes vitest to tools/ with --dir', () => {
+    expect(scripts['test:tools']).toBe('vitest run --dir tools');
+  });
+});
