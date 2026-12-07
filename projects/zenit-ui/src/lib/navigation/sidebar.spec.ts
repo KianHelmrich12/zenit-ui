@@ -204,6 +204,95 @@ describe('ZSidebar', () => {
     expect(geklickt).toBe(1);
   });
 
+  it('puts the select back on the active item when the chosen click leaves active alone', async () => {
+    const fixture = TestBed.createComponent(SidebarHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const backups = eintraege(fixture)[2];
+    let geklickt = 0;
+    backups.addEventListener('click', () => (geklickt += 1));
+
+    const feld = select(fixture);
+    feld.selectedIndex = 2;
+    feld.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(geklickt).toBe(1);
+    expect(feld.selectedIndex).toBe(0);
+
+    // The entry is not the shown option any more, so choosing it again is a
+    // change of its own and runs the action a second time.
+    feld.selectedIndex = 2;
+    feld.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(geklickt).toBe(2);
+    expect(feld.selectedIndex).toBe(0);
+  });
+
+  it('resets a link item whose click does not change active, like a cancelled navigation', async () => {
+    @Component({
+      imports: [ZSidebar, ZSidebarItem],
+      template: `<z-sidebar>
+        <a zSidebarItem href="#uebersicht" active>Übersicht</a>
+        <a zSidebarItem href="#einstellungen" (click)="abbrechen($event)">Einstellungen</a>
+      </z-sidebar>`,
+      changeDetection: ChangeDetectionStrategy.OnPush,
+    })
+    class LinkHost {
+      abgebrochen = 0;
+      abbrechen(ereignis: Event): void {
+        ereignis.preventDefault();
+        this.abgebrochen += 1;
+      }
+    }
+
+    const fixture = TestBed.createComponent(LinkHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const feld = select(fixture);
+    feld.selectedIndex = 1;
+    feld.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.abgebrochen).toBe(1);
+    expect(feld.selectedIndex).toBe(0);
+  });
+
+  it('moves the select to the chosen item once its click makes it active', async () => {
+    const fixture = TestBed.createComponent(SidebarHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    eintraege(fixture)[1].addEventListener('click', () => fixture.componentInstance.aktiv.set(1));
+
+    const feld = select(fixture);
+    feld.selectedIndex = 1;
+    feld.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(feld.selectedIndex).toBe(1);
+    expect(eintraege(fixture)[1].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows no option as chosen after a choice when no item is active', async () => {
+    const fixture = TestBed.createComponent(GruppenHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const feld = select(fixture);
+    feld.selectedIndex = 0;
+    feld.dispatchEvent(new Event('change'));
+
+    expect(feld.selectedIndex).toBe(-1);
+  });
+
   it('puts ariaLabel on the select as well', async () => {
     const fixture = TestBed.createComponent(SidebarHost);
     fixture.detectChanges();

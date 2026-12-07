@@ -123,6 +123,8 @@ of the sidebar rather than shown greyed.
 - In the select below 900px a group heading becomes the label of an `<optgroup>`, which only shows
   in the opened list. The closed select shows the chosen entry alone, so a group heading must never
   carry meaning its entries do not.
+- The closed select always shows the current page, the entry with `active`. When no entry is
+  active, it shows none after a choice.
 - The entry labels are projected text. The select reads them once the content is bound, which also
   happens during server rendering, so the server-rendered select already carries every label. In
   the browser it reads them again after the first render and follows a label that changes at
@@ -134,7 +136,9 @@ of the sidebar rather than shown greyed.
 
 Above 900px the list is shown and the select is hidden. At 899px and below the list is hidden and
 the select takes its place over the content; choosing an option triggers the click of that entry,
-so routing works the same in both. Below 640px each entry gets a 40px minimum height, up from its
+so routing works the same in both. Right after the click the select goes back to the active entry,
+so it always shows the current page: a button entry for an action, or a link whose navigation a
+guard cancels, does not stay shown as chosen and can be chosen again. Below 640px each entry gets a 40px minimum height, up from its
 36px.
 
 ## Rendered classes and tokens

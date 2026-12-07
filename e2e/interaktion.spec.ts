@@ -728,6 +728,39 @@ test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {
     await expect(page.getByRole('heading', { name: 'Konsole', level: 3 })).toBeVisible();
   });
 
+  test('at 375px the sidebar select goes back to the current page after a choice', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await seite(page, 'navigation');
+
+    const auswahl = page.getByRole('combobox', { name: 'Minecraft-Panel' });
+    await expect(auswahl).toBeVisible();
+    // Turn "Backups" into an action entry: a capturing listener on the button
+    // itself counts the click and stops the demo handler, so active stays on
+    // "Übersicht", as for a button entry that runs a download.
+    const backups = page.locator('z-sidebar .z-side__item', { hasText: 'Backups' });
+    await backups.evaluate((knopf: HTMLElement) => {
+      knopf.dataset['klicks'] = '0';
+      knopf.addEventListener(
+        'click',
+        (ereignis) => {
+          knopf.dataset['klicks'] = String(Number(knopf.dataset['klicks']) + 1);
+          ereignis.stopImmediatePropagation();
+        },
+        { capture: true },
+      );
+    });
+
+    await auswahl.selectOption('Backups');
+    await expect(backups).toHaveAttribute('data-klicks', '1');
+    await expect(auswahl.locator('option:checked')).toHaveText('Übersicht');
+
+    await auswahl.selectOption('Backups');
+    await expect(backups).toHaveAttribute('data-klicks', '2');
+    await expect(auswahl.locator('option:checked')).toHaveText('Übersicht');
+  });
+
   test('below 900px the header menu button toggles the navigation', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
     await seite(page, 'navigation');

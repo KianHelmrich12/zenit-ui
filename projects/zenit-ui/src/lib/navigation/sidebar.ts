@@ -192,9 +192,11 @@ export class ZSidebarGroup {
  * the two: above 900px the list, below it the select over the content. The
  * select mirrors the same entries, one `<option>` per `[zSidebarItem]` in
  * document order, and on a change it triggers the click of the chosen entry,
- * so routing works the same in both. The entries of a group with a label stand
- * in an `<optgroup>` of that label, entries of a group without one or outside
- * any group are plain options. The closed select shows only the chosen entry,
+ * so routing works the same in both. Right after that the select goes back to
+ * the active entry, so it always shows the current page and an action entry
+ * can be chosen again. The entries of a group with a label stand in an
+ * `<optgroup>` of that label, entries of a group without one or outside any
+ * group are plain options. The closed select shows only the chosen entry,
  * which is why a group heading must not be the only carrier of a fact.
  *
  * Accessibility: {@link ariaLabel} names both the `nav` and the select, so the
@@ -319,8 +321,19 @@ export class ZSidebar implements AfterContentInit {
     }
   }
 
+  /**
+   * Triggers the chosen entry, then puts the select back on the entry that is
+   * active. The `[selected]` bindings only write when `active` changes, so an
+   * entry whose click leaves `active` alone (a button for an action, a link
+   * whose navigation a guard cancels) would otherwise stay shown as the
+   * current page and could not be chosen again, since picking the shown
+   * option fires no `change`. A navigation that succeeds later flips `active`,
+   * and the bindings move the select to the new entry.
+   */
   protected waehle(ereignis: Event): void {
     const ziel = ereignis.target as HTMLSelectElement;
-    this.eintraege()[ziel.selectedIndex]?.klicke();
+    const eintraege = this.eintraege();
+    eintraege[ziel.selectedIndex]?.klicke();
+    ziel.selectedIndex = eintraege.findIndex((eintrag) => eintrag.active());
   }
 }
