@@ -25,6 +25,14 @@ declare const ngDevMode: boolean | undefined;
  * second link of the header. In dev mode the directive checks the target on the
  * first focus and warns when it is missing or cannot take focus.
  *
+ * **The jump stays on the page.** With `<base href="/">`, which every Angular
+ * application has, the browser resolves `href="#inhalt"` against the base to
+ * `/#inhalt`, so on `/user/server` a plain click would load the start page. The
+ * directive therefore handles a plain click itself when the target exists: it
+ * prevents the navigation and moves the focus to the target. A click with a
+ * modifier key or another button, and a fragment without a target, stay with
+ * the browser.
+ *
  * @example
  * ```html
  * <a zSkipLink href="#inhalt">Zum Hauptinhalt springen</a>
@@ -37,6 +45,7 @@ declare const ngDevMode: boolean | undefined;
   host: {
     class: 'z-skip-link',
     '(focus)': 'zielPruefen()',
+    '(click)': 'springen($event)',
   },
 })
 export class ZSkipLink {
@@ -44,6 +53,70 @@ export class ZSkipLink {
 
   /** The check runs once; a skip link is focused on every page visit. */
   private geprueft = false;
+
+  /**
+   * Moves the focus to the target without a navigation. Only a plain primary
+   * click (which is also what Enter on the link fires) is taken over; a click
+   * that opens a new tab or window stays with the browser.
+   */
+  protected springen(event: MouseEvent): void {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    // Only a pure fragment means "this page". An href with a path names another
+    // document, and that navigation belongs to the browser.
+    if (!(this.element.nativeElement.getAttribute('href') ?? '').startsWith('#')) {
+      return;
+    }
+    const ziel = this.ziel();
+    if (!ziel) {
+      return;
+    }
+    event.preventDefault();
+    // focus() scrolls the target into view. Without tabindex the element does
+    // not take focus and nothing scrolls, so the viewport is moved by hand, as
+    // the browser would have done for the fragment. No smooth behaviour: a jump
+    // is instant, also without prefers-reduced-motion.
+    ziel.focus({ preventScroll: false });
+    if (ziel.ownerDocument.activeElement !== ziel) {
+      ziel.scrollIntoView?.();
+    }
+  }
+
+  /** The fragment of the href, or an empty string when there is none. */
+  private fragment(): string {
+    // getAttribute, not .hash: a router link writes the fragment through the
+    // property, and both spellings end up in the attribute anyway. .hash would
+    // also be resolved against <base href>.
+    return (this.element.nativeElement.getAttribute('href') ?? '').split('#')[1] ?? '';
+  }
+
+  /** The element the fragment points at, or null. */
+  private ziel(): HTMLElement | null {
+    const fragment = this.fragment();
+    if (!fragment) {
+      return null;
+    }
+    // decodeURIComponent throws URIError on a broken escape such as "#%", and
+    // this runs inside focus and click handlers, where an exception would
+    // surface as an unhandled error while the user is only pressing a key. A
+    // fragment that cannot be decoded is taken as written; the browser does not
+    // resolve it either.
+    let id = fragment;
+    try {
+      id = decodeURIComponent(fragment);
+    } catch {
+      // Keep the raw fragment.
+    }
+    return this.element.nativeElement.ownerDocument.getElementById(id);
+  }
 
   /**
    * Dev-mode check of the link target, on the first focus. It runs that late on
@@ -57,9 +130,7 @@ export class ZSkipLink {
     this.geprueft = true;
 
     const element = this.element.nativeElement;
-    // getAttribute, not .hash: a router link writes the fragment through the
-    // property, and both spellings end up in the attribute anyway.
-    const fragment = (element.getAttribute('href') ?? '').split('#')[1];
+    const fragment = this.fragment();
     if (!fragment) {
       console.warn(
         `zenit-ui: zSkipLink without a target fragment (href="${element.getAttribute('href') ?? ''}").`,
@@ -67,19 +138,7 @@ export class ZSkipLink {
       return;
     }
 
-    // decodeURIComponent throws URIError on a broken escape such as "#%", and
-    // this runs inside a focus handler, where an exception would surface as an
-    // unhandled error while the user is only pressing Tab. A fragment that
-    // cannot be decoded is taken as written; the browser does not resolve it
-    // either, so the warning below is the right answer for it.
-    let id = fragment;
-    try {
-      id = decodeURIComponent(fragment);
-    } catch {
-      // Keep the raw fragment.
-    }
-
-    const ziel = element.ownerDocument.getElementById(id);
+    const ziel = this.ziel();
     if (!ziel) {
       console.warn(`zenit-ui: zSkipLink points at #${fragment}, which is not in the document.`);
       return;

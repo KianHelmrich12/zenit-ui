@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`npm run check` in a fresh clone.** `tools/check-agents.mjs` reported `projects/zenit-ui/llms/` as missing before the first library build, so `npm run check` failed at its first step on every clean checkout. Paths that git ignores count as generated and are no longer reported.
 - `docs/veroeffentlichen.md` said that the screenshot tests run in no CI; the Windows job of `ci.yml` runs them.
+- **Skip link stays on the page under `<base href>`.** With `<base href="/">` the browser resolved `href="#inhalt"` of `a[zSkipLink]` to `/#inhalt`, so on any route other than `/` the link loaded the start page instead of moving the focus to the main content. The directive now handles a plain click (and Enter) itself when the fragment points at an element in the document: it prevents the navigation, focuses the target and scrolls it into view if it cannot take focus. Modifier clicks, other buttons, an `href` with a path and a fragment without a target stay with the browser. No API change. Guide: `docs/components/skip-link.md`.
 
 ## [0.2.4] - 2026-11-16
 
