@@ -70,6 +70,15 @@ export interface ZLabels {
   /** Caption of the button that jumps back to the end of the log in `z-console`. */
   consoleJumpToEnd: string;
 
+  /**
+   * Visually hidden word before a `warn` line in `z-console`, read as
+   * "Warnung: 12:06:02 …", so the level is not only the line colour.
+   */
+  consoleWarn: string;
+
+  /** Visually hidden word before an `error` line in `z-console`, see {@link ZLabels.consoleWarn}. */
+  consoleError: string;
+
   /** `aria-label` of the menu button of `z-app-header`, shown below 900px. */
   headerMenu: string;
 
@@ -297,6 +306,8 @@ export const Z_LABELS_DE = {
   consoleLog: 'Serverlog',
   consoleInput: 'Befehl',
   consoleJumpToEnd: 'Zum Ende',
+  consoleWarn: 'Warnung',
+  consoleError: 'Fehler',
   headerMenu: 'Menü',
   toastClose: 'Schließen',
   tableRegion: 'Tabelle, seitlich scrollbar',
@@ -354,6 +365,8 @@ export const Z_LABELS_EN = {
   consoleLog: 'Server log',
   consoleInput: 'Command',
   consoleJumpToEnd: 'Jump to end',
+  consoleWarn: 'Warning',
+  consoleError: 'Error',
   headerMenu: 'Menu',
   toastClose: 'Close',
   tableRegion: 'Table, scrollable horizontally',

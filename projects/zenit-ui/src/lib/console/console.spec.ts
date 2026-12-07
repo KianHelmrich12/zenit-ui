@@ -50,6 +50,16 @@ class AnsageHost {}
 })
 class RegistryHost {}
 
+@Component({
+  imports: [ZConsole],
+  template: `<z-console [lines]="zeilen" />`,
+  providers: [{ provide: Z_LABELS, useValue: Z_LABELS_EN }],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class EnglischHost {
+  readonly zeilen = ZEILEN;
+}
+
 describe('ZConsole', () => {
   let fixture: ComponentFixture<ConsoleHost>;
   let host: ConsoleHost;
@@ -99,7 +109,7 @@ describe('ZConsole', () => {
   });
 
   it('renders every line with its time in z-log__time', () => {
-    const zeilen = Array.from(log().querySelectorAll('span:not(.z-log__time)'));
+    const zeilen = Array.from(log().querySelectorAll(':scope > span'));
 
     expect(zeilen).toHaveLength(4);
     expect(zeilen[0].querySelector('.z-log__time')?.textContent).toBe('[12:04:27]');
@@ -107,7 +117,7 @@ describe('ZConsole', () => {
   });
 
   it('gives a line the class of its level and info no class at all', () => {
-    const zeilen = Array.from(log().querySelectorAll('span:not(.z-log__time)'));
+    const zeilen = Array.from(log().querySelectorAll(':scope > span'));
 
     expect(zeilen[0].className).toBe('');
     expect(zeilen[1].className).toBe('z-log--warn');
@@ -115,8 +125,29 @@ describe('ZConsole', () => {
     expect(zeilen[3].className).toBe('z-log--cmd');
   });
 
+  it('starts warn and error lines with a visually hidden level word, info and cmd without', () => {
+    const woerter = Array.from(log().querySelectorAll(':scope > span')).map(
+      (zeile) => zeile.querySelector(':scope > .z-visually-hidden')?.textContent ?? null,
+    );
+
+    expect(woerter).toEqual([null, 'Warnung: ', 'Fehler: ', null]);
+    expect(log().querySelectorAll(':scope > span')[1].textContent).toBe(
+      'Warnung: [12:06:02] WARN Can’t keep up!\n',
+    );
+  });
+
+  it('takes the level words from the label registry', () => {
+    const englisch = TestBed.createComponent(EnglischHost);
+    englisch.detectChanges();
+    const woerter = Array.from<HTMLElement>(
+      englisch.nativeElement.querySelectorAll('.z-console__log .z-visually-hidden'),
+    ).map((wort) => wort.textContent);
+
+    expect(woerter).toEqual(['Warning: ', 'Error: ']);
+  });
+
   it('leaves out the line break after the last line', () => {
-    const zeilen = Array.from(log().querySelectorAll('span:not(.z-log__time)'));
+    const zeilen = Array.from(log().querySelectorAll(':scope > span'));
 
     expect(zeilen[2].textContent?.endsWith('\n')).toBe(true);
     expect(zeilen[3].textContent?.endsWith('\n')).toBe(false);

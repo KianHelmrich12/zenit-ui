@@ -40,7 +40,9 @@ export interface ZConsoleLine {
  *
  * Renders `<pre class="z-console__log">` with one `<span>` per line (timestamp
  * in `.z-log__time`, the level as `z-log--warn`, `z-log--error` or
- * `z-log--cmd`), the "Zum Ende" button while the log is scrolled up, and a
+ * `z-log--cmd`; `warn` and `error` lines also start with a visually hidden
+ * word from {@link ZLabels.consoleWarn} or {@link ZLabels.consoleError}),
+ * the "Zum Ende" button while the log is scrolled up, and a
  * `<label class="z-console__input">` holding the input. The host carries
  * `z-console`. With an empty {@link lines} the log shows the projected content
  * instead, which is where the empty state belongs.
@@ -55,7 +57,9 @@ export interface ZConsoleLine {
  * Accessibility: the `<pre>` is a `role="log"` tab stop with an `aria-label`, so
  * the log can be scrolled by keyboard; the input is labelled by
  * {@link inputLabel}. `role="log"` implies a polite live region, which
- * {@link announce} turns off by default, see there. Enter emits
+ * {@link announce} turns off by default, see there. A `warn` or `error` line
+ * starts with a visually hidden "Warnung: " or "Fehler: ", so the level is
+ * read out and not only shown as a colour. Enter emits
  * {@link command}, Arrow Up and Arrow Down walk the commands of this session and
  * suppress the browser's caret movement. What was typed but not sent is kept
  * as a draft and comes back after the newest command. While an input method
@@ -83,7 +87,10 @@ export interface ZConsoleLine {
         [class.z-log--warn]="zeile.level === 'warn'"
         [class.z-log--error]="zeile.level === 'error'"
         [class.z-log--cmd]="zeile.level === 'cmd'"
-      ><span class="z-log__time">{{ zeile.time }}</span> {{ zeile.text
+      >@if (stufenWort(zeile.level); as wort) {<span class="z-visually-hidden">{{ wort }}: </span>}<span
+          class="z-log__time"
+          >{{ zeile.time }}</span
+        > {{ zeile.text
       }}{{ letzte ? '' : umbruch }}</span>} @empty {<ng-content />}</pre>
     @if (!amEnde()) {
       <div class="z-console__end">
@@ -175,6 +182,14 @@ export class ZConsole {
   protected readonly logText = computed(() => this.logLabel() ?? this.labels.consoleLog);
   protected readonly feldText = computed(() => this.inputLabel() ?? this.labels.consoleInput);
   protected readonly endeText = computed(() => this.endLabel() ?? this.labels.consoleJumpToEnd);
+
+  /** Visually hidden word for `warn` and `error`, empty for the other levels. */
+  protected stufenWort(stufe: ZConsoleLevel | undefined): string {
+    if (stufe === 'warn') {
+      return this.labels.consoleWarn;
+    }
+    return stufe === 'error' ? this.labels.consoleError : '';
+  }
 
   /**
    * Emits the entered command on Enter, trimmed and never empty. The input is

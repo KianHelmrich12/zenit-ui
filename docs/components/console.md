@@ -117,7 +117,8 @@ With English labels:
 | Focus       | 2px ring in `focus` on the log region or on the input                         | Tab, `:focus-visible`                                  |
 
 Lines are coloured by their `level`: `warn` in `warning`, `error` in `danger`, `cmd` in `text`,
-everything else in `text-muted`.
+everything else in `text-muted`. A `warn` line also starts with the visually hidden word
+"Warnung: ", an `error` line with "Fehler: ", so the level is read out as well.
 
 ## Accessibility
 
@@ -136,8 +137,12 @@ everything else in `text-muted`.
   input is disabled, so the focus never stays on the button that disappears.
 - When the button goes away without a click, because the log was scrolled down or no longer
   overflows, and it had the focus, the focus moves onto the log instead of falling back to the page.
-- The level is a colour, so a warning or an error that matters also belongs in an alert above the
-  console.
+- The level is not only a colour: a `warn` line starts with a visually hidden "Warnung: ", an
+  `error` line with "Fehler: ", before the timestamp. The words come from the label keys
+  `consoleWarn` and `consoleError` ("Warning", "Error" in `Z_LABELS_EN`). `info` and `cmd` lines
+  carry no word. The hidden word is absolutely positioned inside the log and changes no layout.
+- A single line scrolls away, so a warning or an error that needs action still belongs in an alert
+  above the console.
 
 ## Responsive
 
@@ -146,16 +151,17 @@ sideways. The input row is already `control-md` tall, so no mobile adjustment is
 
 ## Rendered classes and tokens
 
-| Class              | Applies when                  |
-| ------------------ | ----------------------------- |
-| `z-console`        | on the host, always           |
-| `z-console__log`   | on the `<pre>`                |
-| `z-log__time`      | on the timestamp of each line |
-| `z-log--warn`      | `level: 'warn'`               |
-| `z-log--error`     | `level: 'error'`              |
-| `z-log--cmd`       | `level: 'cmd'`                |
-| `z-console__end`   | while the log is scrolled up  |
-| `z-console__input` | on the input row              |
+| Class               | Applies when                           |
+| ------------------- | -------------------------------------- |
+| `z-console`         | on the host, always                    |
+| `z-console__log`    | on the `<pre>`                         |
+| `z-log__time`       | on the timestamp of each line          |
+| `z-log--warn`       | `level: 'warn'`                        |
+| `z-log--error`      | `level: 'error'`                       |
+| `z-log--cmd`        | `level: 'cmd'`                         |
+| `z-visually-hidden` | level word of a `warn` or `error` line |
+| `z-console__end`    | while the log is scrolled up           |
+| `z-console__input`  | on the input row                       |
 
 Tokens: `--space-2` to `--space-4` for padding and gaps, `--border`, `--radius-md`, `--bg` for the
 log surface so the console sets itself off from the panel, `--surface` for the input row,
@@ -179,4 +185,4 @@ height.
 - Do echo the sent command as a `cmd` line.
 - Do show an empty state with "Server starten" while the server is stopped.
 - Don't let the console scroll sideways; long lines wrap.
-- Don't rely on the line colour alone for something that matters; add an alert above.
+- Don't leave an error that needs action in the log alone; add an alert above.

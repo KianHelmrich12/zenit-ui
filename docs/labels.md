@@ -37,6 +37,8 @@ parameters.
 | `consoleLog`         | `z-console`, `aria-label` of the log region                                | `Serverlog`                                              | `Server log`                                            |
 | `consoleInput`       | `z-console`, `aria-label` of the command input                             | `Befehl`                                                 | `Command`                                               |
 | `consoleJumpToEnd`   | `z-console`, caption of the jump-to-end button                             | `Zum Ende`                                               | `Jump to end`                                           |
+| `consoleWarn`        | `z-console`, visually hidden word before a `warn` line                     | `Warnung`                                                | `Warning`                                               |
+| `consoleError`       | `z-console`, visually hidden word before an `error` line                   | `Fehler`                                                 | `Error`                                                 |
 | `headerMenu`         | `z-app-header`, `aria-label` of the menu button below 900px                | `Menü`                                                   | `Menu`                                                  |
 | `toastClose`         | `z-toast-outlet`, `aria-label` of the close button                         | `Schließen`                                              | `Close`                                                 |
 | `tableRegion`        | `z-table-container`, accessible name of the scrollable region              | `Tabelle, seitlich scrollbar`                            | `Table, scrollable horizontally`                        |
