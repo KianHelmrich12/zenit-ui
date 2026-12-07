@@ -66,6 +66,9 @@ alert or a toast.
 ## Accessibility
 
 - The host always carries `aria-hidden="true"`; the icon is never announced.
+- The host also carries `translate="no"` and the class `notranslate`, so a browser that translates
+  the page leaves the ligature name alone. Without it, `close` or `menu` would turn into a stray
+  word instead of the glyph.
 - An icon-only button needs an `aria-label` from the caller.
 - Never replace a word with an icon in a status: the state stays written out.
 
@@ -79,6 +82,7 @@ button around it, to at least 40px.
 | Class            | Applies when |
 | ---------------- | ------------ |
 | `material-icons` | always       |
+| `notranslate`    | always       |
 | `z-icon`         | always       |
 | `z-icon--sm`     | `size="sm"`  |
 

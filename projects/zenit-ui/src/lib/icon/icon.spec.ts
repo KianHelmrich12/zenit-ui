@@ -28,7 +28,7 @@ describe('ZIcon', () => {
 
     expect(icon.classList.contains('material-icons')).toBe(true);
     expect(icon.classList.contains('z-icon')).toBe(true);
-    expect(icon.className).toBe('material-icons z-icon');
+    expect(icon.className).toBe('material-icons notranslate z-icon');
   });
 
   it('renders the name as the ligature text', () => {
@@ -46,6 +46,14 @@ describe('ZIcon', () => {
     const { icon } = baue();
 
     expect(icon.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps the ligature out of page translation', () => {
+    const { icon } = baue();
+
+    expect(icon.getAttribute('translate')).toBe('no');
+    expect(icon.translate).toBe(false);
+    expect(icon.classList.contains('notranslate')).toBe(true);
   });
 
   it('adds the small class only for size sm', () => {

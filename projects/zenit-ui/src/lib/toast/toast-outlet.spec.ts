@@ -184,7 +184,7 @@ describe('ZToastOutlet', () => {
     expect(
       Array.from(toast.children).map((kind) => `${kind.tagName.toLowerCase()}.${kind.className}`),
     ).toEqual([
-      'z-icon.material-icons z-icon',
+      'z-icon.material-icons notranslate z-icon',
       'span.',
       'button.z-toast__action',
       'button.z-btn z-toast__close z-btn--ghost z-btn--sm z-btn--icon',
