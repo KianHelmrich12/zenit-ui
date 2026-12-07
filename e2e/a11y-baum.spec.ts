@@ -20,8 +20,9 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 /**
- * The eleven routes with the text of their navigation link and the headings the
- * page is expected to carry as `h1`.
+ * Every route of the demo navigation with the text of its navigation link and
+ * the headings the page is expected to carry as `h1`. `tools/demo-routes.spec.mjs`
+ * keeps this list in step with `app.routes.ts` and `seiten` in `app.ts`.
  *
  * Usually the `h1` is the navigation link, as CLAUDE.md demands ("Seitentitel
  * und Navigationslink heißen gleich"). Three routes deviate: one component
