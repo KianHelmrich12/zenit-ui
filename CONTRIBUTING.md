@@ -17,6 +17,7 @@ npm run check:readme   # the Component API table of the package README and the A
 npm run check:bundle   # the built bundle loads in plain Node with the JIT compiler, run after build:lib
 npm run check:ssr      # both applications prerender in plain Node, run after build:lib
 npm run check:ssr beispiel-app # only that one
+npm run report:bundle  # docs/bundle-report.md: real production builds against the package, run after build:lib
 ng build ui-demo       # build the demo application
 npm run build:beispiel # library, snippets and the example application
 ng test zenit-ui       # unit tests of the library
