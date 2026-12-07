@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
 - **Package metadata.** The manifest of `@zenit-hosting/zenit-ui` now carries `description`, `keywords`, `repository` (with `directory`), `homepage`, `bugs` and `engines.node` (`^22.22.3 || >=24.15.0`, what Angular 22 needs). npmjs.org links the repository and issues, and `repository.url` is what npm provenance checks.
