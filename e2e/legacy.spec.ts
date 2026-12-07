@@ -268,7 +268,7 @@ for (const schema of SCHEMATA) {
     // surface of the old page, and text-muted of the dark scheme on a light
     // ground fails 4.5:1. docs/legacy.md says so and says what to do instead.
     const ergebnis = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .exclude('[data-legacy="lose"]')
       .analyze();
     expect(
@@ -332,7 +332,7 @@ for (const schema of SCHEMATA) {
     expect(gemessen.mutedKontrast).toBeGreaterThanOrEqual(7);
 
     const ergebnis = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .include('[data-legacy="flach"]')
       .analyze();
     expect(ergebnis.violations.map((v) => v.id)).toEqual([]);

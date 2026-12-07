@@ -18,8 +18,9 @@
  * `tmp/design/` (git-ignored) as `<route>-<scheme>-<accent>-<width>.png`, plus
  * one file per 900px of page height (`…-s1.png`, `…-s2.png`) that stays sharp
  * when viewed, where the full page gets scaled down. The script prints each
- * path, horizontal overflow and the axe violations (WCAG 2.1 AA), and exits 1
- * when axe found any or a page scrolls horizontally at any width.
+ * path, horizontal overflow and the axe violations (WCAG 2.2 AA, which
+ * includes target-size), and exits 1 when axe found any or a page scrolls
+ * horizontally at any width.
  * `--allow-overflow` still prints the overflow but leaves it out of the exit
  * code, for a page that is known to overflow while it is being fixed.
  *
@@ -258,7 +259,7 @@ if (process.argv[1]?.endsWith('design-shot.mjs')) {
 
         if (optionen.axe) {
           const ergebnis = await new AxeBuilder({ page: seite })
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
             .analyze();
           for (const v of ergebnis.violations) {
             verstoesse++;

@@ -26,10 +26,10 @@ export async function seiteOeffnen(page: Page, route: string, breite: number, ho
   await page.evaluate(() => document.fonts.ready.then(() => true));
 }
 
-/** axe mit den Tags wcag2a, wcag2aa und wcag21aa: keine Verstöße. */
+/** axe mit den Tags wcag2a, wcag2aa, wcag21aa und wcag22aa (WCAG 2.2 AA, auch target-size): keine Verstöße. */
 export async function pruefeAxe(page: Page, name: string) {
   const ergebnis = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   const lesbar = ergebnis.violations.map(
     (v) =>

@@ -81,7 +81,7 @@ for (const route of ROUTEN) {
 /** axe mit den WCAG-Tags auf der offenen Seite, ohne sie neu zu laden. */
 async function axeHier(page: Page, name: string) {
   const ergebnis = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze();
   expect(
     ergebnis.violations.map((v) => `${v.id} (${v.impact}): ${v.help}`),
