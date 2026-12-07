@@ -223,7 +223,11 @@ type Parameter = Record<string, string>;
               description="Der Server läuft nach der Laufzeit weiter."
               titleId="se-verlaengern"
             >
-              <z-toggle [formField]="formular.verlaengern" ariaLabelledby="se-verlaengern" />
+              <z-toggle
+                [formField]="formular.verlaengern"
+                ariaLabelledby="se-verlaengern"
+                ariaDescribedby="se-verlaengern-description"
+              />
             </z-setting>
 
             <z-disclosure

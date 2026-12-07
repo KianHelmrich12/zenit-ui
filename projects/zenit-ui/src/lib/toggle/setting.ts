@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
  * One row of a settings list: title, configuration key and effect on the left,
@@ -14,7 +14,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  * the row can point at it, which is how `z-toggle` gets its name through
  * `ariaLabelledby`. The native `title` attribute is suppressed on the host, so
  * the browser does not hang its own tooltip on the whole row because of the
- * {@link title} input.
+ * {@link title} input. With a {@link titleId} the description gets the derived
+ * `id` `<titleId>-description`, so the control can also point at it, for
+ * `z-toggle` through `ariaDescribedby`.
  *
  * @example
  * ```html
@@ -24,7 +26,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  *   description="Spieler können sich gegenseitig angreifen."
  *   titleId="pvp-titel"
  * >
- *   <z-toggle [(checked)]="pvp" ariaLabelledby="pvp-titel" />
+ *   <z-toggle
+ *     [(checked)]="pvp"
+ *     ariaLabelledby="pvp-titel"
+ *     ariaDescribedby="pvp-titel-description"
+ *   />
  * </z-setting>
  * ```
  */
@@ -37,7 +43,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         <span class="z-subtle z-mono caption">{{ key() }}</span>
       }
       @if (description()) {
-        <span class="z-muted">{{ description() }}</span>
+        <span class="z-muted" [attr.id]="descriptionId()">{{ description() }}</span>
       }
     </div>
     <ng-content />
@@ -76,9 +82,16 @@ export class ZSetting {
 
   /**
    * `id` written onto the title, so the control in the row can name itself
-   * through `aria-labelledby`. Empty writes no attribute.
+   * through `aria-labelledby`. A non-empty {@link description} then gets the
+   * `id` `<titleId>-description` for `aria-describedby`. Empty writes no
+   * attribute.
    *
    * @default ''
    */
   readonly titleId = input('');
+
+  /** `id` of the description: `<titleId>-description`, or `null` without a `titleId`. */
+  protected readonly descriptionId = computed(() =>
+    this.titleId() ? `${this.titleId()}-description` : null,
+  );
 }

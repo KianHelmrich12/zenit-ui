@@ -9,9 +9,13 @@ import { ZToggle } from './toggle';
     title="Automatischer Neustart"
     [key]="schluessel()"
     [description]="wirkung()"
-    titleId="neustart-titel"
+    [titleId]="titelId()"
   >
-    <z-toggle [(checked)]="an" ariaLabelledby="neustart-titel" />
+    <z-toggle
+      [(checked)]="an"
+      ariaLabelledby="neustart-titel"
+      ariaDescribedby="neustart-titel-description"
+    />
   </z-setting>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -19,6 +23,7 @@ class SettingHost {
   readonly an = signal(false);
   readonly schluessel = signal('auto_restart');
   readonly wirkung = signal('Startet den Server nach einem Absturz neu.');
+  readonly titelId = signal('neustart-titel');
 }
 
 describe('ZSetting', () => {
@@ -77,5 +82,34 @@ describe('ZSetting', () => {
     expect(zeile.querySelector('.z-setting__title')?.getAttribute('id')).toBe(
       schalter?.getAttribute('aria-labelledby'),
     );
+  });
+
+  it('gives the description the id <titleId>-description for ariaDescribedby', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.detectChanges();
+    const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+    const beschreibung = zeile.querySelector('.z-muted');
+    const schalter = zeile.querySelector('z-toggle input');
+
+    expect(beschreibung?.getAttribute('id')).toBe('neustart-titel-description');
+    expect(schalter?.getAttribute('aria-describedby')).toBe('neustart-titel-description');
+  });
+
+  it('writes no description id without titleId', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.componentInstance.titelId.set('');
+    fixture.detectChanges();
+    const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+
+    expect(zeile.querySelector('.z-setting__title')?.hasAttribute('id')).toBe(false);
+    expect(zeile.querySelector('.z-muted')?.hasAttribute('id')).toBe(false);
+  });
+
+  it('renders no description element, and so no id, without a description', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.componentInstance.wirkung.set('');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#neustart-titel-description')).toBeNull();
   });
 });
