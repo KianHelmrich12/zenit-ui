@@ -22,9 +22,14 @@ Consumer ziehen neue Versionen selbst nach: Das Frontend hat dafür `.github/wor
 - Name und `publishConfig.access: public` stehen in `projects/zenit-ui/package.json`. Die Wurzel
   ist der private Workspace und wird nie veröffentlicht; gepackt wird `dist/zenit-ui`.
 - Node 24 statt 20: Angular 22 verlangt Node ab 22.22.3.
-- Ablauf: Release-Prüfung (`tools/check-release.mjs`), Lint, Build (`build:lib`), Unit-Tests,
-  Pack mit `tools/check-pack.mjs`, `npm publish --access public --provenance`, danach Tag und
-  GitHub-Release. Playwright läuft nicht mit (Windows-Baselines, siehe oben).
+- Ablauf: Release-Prüfung (`tools/check-release.mjs`), Lint und dieselben Repo-Prüfungen wie der
+  CI-Job „Lint and repo checks“ (darunter `check:docs`, `check:links`, `check:readme` und
+  `test:tools`), Build (`build:lib`), Unit-Tests, Pack mit `tools/check-pack.mjs`,
+  `npm publish --access public --provenance`, danach Tag und GitHub-Release. Playwright läuft
+  nicht mit (Windows-Baselines, siehe oben). So veröffentlicht auch ein Tag oder ein Lauf von
+  Hand auf einem Commit, der nie durch die CI ging, nichts, was die CI aufgehalten hätte.
+  `tools/workflows.spec.mjs` (in `npm run test:tools`) schlägt fehl, wenn ein `npm run`- oder
+  `npx ng test`-Schritt der CI-Jobs `checks`, `build` oder `test` im Job `publish` fehlt.
 - Provenance: Der Job hat `id-token: write`, npm signiert das Paket mit der Identität des Laufs,
   und npmjs.org zeigt Commit und Workflow an. Voraussetzung ist ein öffentliches Repository und
   `repository.url` in `projects/zenit-ui/package.json`, die genau dieses Repository nennt; sonst
