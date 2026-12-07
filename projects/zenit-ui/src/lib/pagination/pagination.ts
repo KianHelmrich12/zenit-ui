@@ -35,7 +35,9 @@ let zaehler = 0;
  * swallowed. A native `disabled` on the button that was just used would throw
  * the focus back to `<body>`; this way the focus stays where the user put it and
  * the state is still announced. The range sentence is an `aria-live="polite"`
- * region, so paging is reported even though nothing moves the focus.
+ * region, so paging is reported even though nothing moves the focus. The
+ * visible `page / pages` is `aria-hidden`; a visually hidden sibling speaks it
+ * in words from {@link ZLabels.paginationPage} ("Seite 2 von 5" in German).
  *
  * The component does not slice the data. It reports the wanted page through
  * {@link page}, the caller cuts the list.
@@ -81,7 +83,8 @@ let zaehler = 0;
               >
                 <z-icon name="chevron_left" />
               </button>
-              <span class="z-mono">{{ seite() }} / {{ seiten() }}</span>
+              <span class="z-mono" aria-hidden="true">{{ seite() }} / {{ seiten() }}</span>
+              <span class="z-visually-hidden">{{ seiteText() }}</span>
               <button
                 type="button"
                 class="z-btn z-btn--ghost z-btn--icon z-btn--sm"
@@ -199,6 +202,9 @@ export class ZPagination {
   );
   protected readonly weiterText = computed(
     () => this.ariaLabelNext() ?? this.labels.paginationNext,
+  );
+  protected readonly seiteText = computed(() =>
+    this.labels.paginationPage(this.seite(), this.seiten()),
   );
   protected readonly groesseText = computed(
     () => this.pageSizeLabel() ?? this.labels.paginationPageSize,

@@ -31,6 +31,7 @@ parameters.
 | `paginationNav`      | `z-pagination`, accessible name of the `<nav>` around the pager            | `Seitennavigation`                                       | `Pagination`                                            |
 | `paginationRange`    | `z-pagination`, the sentence in front of the buttons                       | `` `${from} bis ${to} von ${total} ${itemLabel}` ``      | `` `${from} to ${to} of ${total} ${itemLabel}` ``       |
 | `paginationPageSize` | `z-pagination`, visible label of the page size select                      | `Einträge pro Seite`                                     | `Items per page`                                        |
+| `paginationPage`     | `z-pagination`, the page indicator as a screen reader speaks it            | `` `Seite ${page} von ${pages}` ``                       | `` `Page ${page} of ${pages}` ``                        |
 | `sliderDecrease`     | `z-slider`, `aria-label` of the minus button, with `steppers`              | `Verringern`                                             | `Decrease`                                              |
 | `sliderIncrease`     | `z-slider`, `aria-label` of the plus button, with `steppers`               | `Erhöhen`                                                | `Increase`                                              |
 | `consoleLog`         | `z-console`, `aria-label` of the log region                                | `Serverlog`                                              | `Server log`                                            |
@@ -71,7 +72,7 @@ parameters.
 The keys that take parameters are functions: `comboboxResults` (`(count) => string`),
 `comboboxUseCustom` (`(text) => string`), `comboboxMinQuery` (`(count) => string`), `paginationRange`
 (`(from, to, total, itemLabel) => string`, where `from` and `to` are the entry numbers of the
-current page, 1-based), `chartDesc`
+current page, 1-based), `paginationPage` (`(page, pages) => string`), `chartDesc`
 (`(base, rate, cap, capHours) => string`) and the number formats of `z-cost-chart`
 (`chartMoney`, `chartAxisMoney`, `chartAxisHours`, `chartBaseLabel`, `chartCapLabel`,
 `chartPlayed` and `chartTableCapRow`, each `(n: number) => string`). The German formats write a

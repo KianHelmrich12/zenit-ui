@@ -44,6 +44,17 @@ export interface ZLabels {
   /** Visible label of the page size select in `z-pagination`. */
   paginationPageSize: string;
 
+  /**
+   * The page indicator between the pagination buttons as a screen reader
+   * speaks it. The visible `2 / 5` in the mono face is hidden from assistive
+   * technology, because it would be read as "2 Schrägstrich 5".
+   *
+   * @param page Number of the current page, 1-based.
+   * @param pages Number of pages.
+   * @returns The spoken text, for example `Seite 2 von 5`.
+   */
+  paginationPage: (page: number, pages: number) => string;
+
   /** `aria-label` of the minus button of `z-slider`, shown with `steppers`. */
   sliderDecrease: string;
 
@@ -280,6 +291,7 @@ export const Z_LABELS_DE = {
   paginationNav: 'Seitennavigation',
   paginationRange: (from, to, total, itemLabel) => `${from} bis ${to} von ${total} ${itemLabel}`,
   paginationPageSize: 'Einträge pro Seite',
+  paginationPage: (page, pages) => `Seite ${page} von ${pages}`,
   sliderDecrease: 'Verringern',
   sliderIncrease: 'Erhöhen',
   consoleLog: 'Serverlog',
@@ -336,6 +348,7 @@ export const Z_LABELS_EN = {
   paginationNav: 'Pagination',
   paginationRange: (from, to, total, itemLabel) => `${from} to ${to} of ${total} ${itemLabel}`,
   paginationPageSize: 'Items per page',
+  paginationPage: (page, pages) => `Page ${page} of ${pages}`,
   sliderDecrease: 'Decrease',
   sliderIncrease: 'Increase',
   consoleLog: 'Server log',

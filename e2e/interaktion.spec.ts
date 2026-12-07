@@ -765,6 +765,9 @@ test.describe('Pagination on /daten', () => {
     await expect(pager).toContainText('1 bis 25 von 118 Transaktionen');
     await pager.getByRole('button', { name: 'Nächste Seite' }).click();
     await expect(pager).toContainText('26 bis 50 von 118 Transaktionen');
+    // The slash form is hidden from screen readers; the page is spoken in words.
+    await expect(pager.locator('.z-pager__nav .z-mono')).toHaveAttribute('aria-hidden', 'true');
+    await expect(pager.locator('.z-pager__nav .z-visually-hidden')).toHaveText('Seite 2 von 5');
     await pager.getByRole('button', { name: 'Vorherige Seite' }).click();
     await expect(pager).toContainText('1 bis 25 von 118 Transaktionen');
   });
