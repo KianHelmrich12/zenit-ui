@@ -104,6 +104,45 @@ describe('Playwright configs in CI', () => {
   });
 });
 
+// The Linux job runs the Playwright suites without their screenshot comparisons; the
+// baselines in e2e/screenshots belong to Windows. Without --ignore-snapshots it would fail
+// every screenshot test, and outside the needs of ci-ok a red run would not block a merge.
+describe('Playwright behaviour job on Linux', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const scripts = JSON.parse(read('package.json')).scripts;
+  const lines = jobLines(ci, 'e2e-linux') ?? [];
+
+  it('runs on ubuntu with the chromium of Playwright', () => {
+    expect(lines).toContain('    runs-on: ubuntu-latest');
+    expect(lines.join('\n')).toMatch(/run: npx playwright install --with-deps chromium$/m);
+  });
+
+  it('runs the demo and example suites through scripts with --ignore-snapshots', () => {
+    expect(checkCommands(lines)).toEqual([
+      'npm run e2e:verhalten',
+      'npm run e2e:beispiel:verhalten',
+    ]);
+    expect(scripts['e2e:verhalten']).toBe(`${scripts['e2e']} --ignore-snapshots`);
+    expect(scripts['e2e:beispiel:verhalten']).toBe(`${scripts['e2e:beispiel']} --ignore-snapshots`);
+  });
+
+  it('uploads the report when it fails', () => {
+    const job = lines.join('\n');
+    expect(job).toMatch(/if: failure\(\)/);
+    expect(job).toMatch(/^\s+playwright-report\/$/m);
+    expect(job).toMatch(/^\s+test-results\/$/m);
+  });
+
+  it('is one of the jobs that CI ok waits for', () => {
+    const needs = jobLines(ci, 'ci-ok')
+      ?.map((line) => /^\s+needs:\s*\[(.*)\]\s*$/.exec(line)?.[1])
+      .find((list) => list !== undefined);
+    expect(needs?.split(',').map((name) => name.trim())).toEqual(
+      expect.arrayContaining(['e2e', 'e2e-linux']),
+    );
+  });
+});
+
 describe('publish.yml runs the checks of ci.yml', () => {
   const ci = read('.github/workflows/ci.yml');
   const publish = checkCommands(jobLines(read('.github/workflows/publish.yml'), 'publish') ?? []);

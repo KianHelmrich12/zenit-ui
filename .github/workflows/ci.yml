@@ -1,5 +1,6 @@
 # CI of the workspace. Linux jobs run in parallel and give fast feedback with
-# test reports and coverage; the Windows job runs the Playwright screenshots.
+# test reports and coverage, including the Playwright tests without their
+# screenshot comparisons; the Windows job runs the full Playwright suites.
 #
 # Node 24 is the active LTS; Angular 22 needs Node ^22.22.3 or ^24.15.0.
 #
@@ -186,7 +187,8 @@ jobs:
   # comparison runs with zero tolerance. Chromium renders text differently on
   # Linux, so an ubuntu runner would fail every screenshot test against
   # baselines it has no way to match. Until a Linux set is recorded on a Linux
-  # machine, the Playwright runs stay here.
+  # machine, the screenshot comparisons stay here; the job e2e-linux runs
+  # everything else on Linux.
   e2e:
     name: Playwright (Windows)
     needs: build
@@ -219,12 +221,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Every Playwright test except the screenshot comparisons, on Linux: axe,
+  # 360px overflow, keyboard, overlays and the accessibility tree. The flag
+  # --ignore-snapshots in the two scripts skips each toHaveScreenshot, so the
+  # Windows baselines are not involved, and a behaviour regression shows up
+  # without waiting for the Windows job. Both suites took about 19 minutes
+  # on one worker in a Linux container (911 and 57 tests).
+  e2e-linux:
+    name: Playwright behaviour (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:verhalten
+      - if: ${{ !cancelled() }}
+        run: npm run e2e:beispiel:verhalten
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-linux
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # One required check for branch protection: green only if every job above
   # succeeded or was skipped on purpose.
   ci-ok:
     name: CI ok
     if: always()
-    needs: [checks, changelog, build, test, apps, e2e]
+    needs: [checks, changelog, build, test, apps, e2e, e2e-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
