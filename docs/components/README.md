@@ -23,8 +23,8 @@ what a visitor reads, not to this documentation.
 
 ## Verification
 
-`node tools/check-docs-examples.mjs` reads every `docs/components/*.md` and checks the examples
-against the library source:
+`node tools/check-docs-examples.mjs` reads every `docs/components/*.md`, the other guides in
+`docs/*.md` and `projects/zenit-ui/README.md` and checks the examples against the library source:
 
 - every `z-…` element and every `z…` attribute in an `html` fence is a real selector,
 - every binding on such an element is an input, model or output of a class that owns one of those

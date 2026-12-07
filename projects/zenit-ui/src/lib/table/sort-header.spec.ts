@@ -1,5 +1,7 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZenitLabels, Z_LABELS_EN } from '../labels';
 import { ZNum, ZSort, ZTable } from './table';
 import { ZSortHeader } from './sort-header';
 
@@ -167,5 +169,60 @@ describe('ZSortHeader', () => {
 
     expect(fixture.componentInstance.sortierung()).toBeNull();
     expect(pfeil(fixture, 'typ')).toBeNull();
+  });
+
+  // The focus stays on the button, so the changed aria-sort of the <th> goes
+  // unheard; each step has to be announced.
+  it('announces the column and the new state after each click, politely', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = aufbauen();
+
+    knopf(fixture, 'name').click();
+    await fixture.whenStable();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith('Name, aufsteigend sortiert', 'polite');
+
+    // The arrow icon is in the button now; its ligature name stays out of the text.
+    knopf(fixture, 'name').click();
+    await fixture.whenStable();
+    knopf(fixture, 'name').click();
+    await fixture.whenStable();
+
+    expect(ansage.mock.calls).toEqual([
+      ['Name, aufsteigend sortiert', 'polite'],
+      ['Name, absteigend sortiert', 'polite'],
+      ['Name, nicht sortiert', 'polite'],
+    ]);
+  });
+
+  it('announces the start direction of sortStart first', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = aufbauen();
+
+    knopf(fixture, 'groesse').click();
+    await fixture.whenStable();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith('Größe, absteigend sortiert', 'polite');
+  });
+
+  it('announces in the language of the label registry', async () => {
+    TestBed.configureTestingModule({ providers: [provideZenitLabels(Z_LABELS_EN)] });
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = aufbauen();
+
+    knopf(fixture, 'name').click();
+    await fixture.whenStable();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith('Name, sorted ascending', 'polite');
+  });
+
+  it('announces nothing for a disabled column', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = aufbauen();
+
+    knopf(fixture, 'typ').click();
+    await fixture.whenStable();
+
+    expect(ansage).not.toHaveBeenCalled();
   });
 });

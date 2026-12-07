@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -602,6 +603,62 @@ describe('ZSlider', () => {
     await fixture.whenStable();
 
     expect(fixture.componentInstance.menge()).toBe(1);
+  });
+
+  // The focus stays on the button, so the aria-valuetext of the range input
+  // changes unheard; the step has to be announced.
+  it('announces the new value with its unit after each step, politely', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = TestBed.createComponent(StepperHost);
+    fixture.detectChanges();
+    const [weniger, mehr] = knoepfe(fixture);
+
+    mehr.click();
+    await fixture.whenStable();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith(`4${NBSP}Tage`, 'polite');
+
+    weniger.click();
+    weniger.click();
+    await fixture.whenStable();
+
+    expect(ansage.mock.calls.map(([text]) => text)).toEqual([
+      `4${NBSP}Tage`,
+      `3${NBSP}Tage`,
+      `2${NBSP}Tage`,
+    ]);
+  });
+
+  it('announces nothing when a step changes nothing', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = TestBed.createComponent(StepperHost);
+    fixture.componentInstance.menge.set(5);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // At the end of the scale: aria-disabled, the click is swallowed.
+    knoepfe(fixture)[1].click();
+    await fixture.whenStable();
+
+    fixture.componentInstance.gesperrt.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    knoepfe(fixture)[0].click();
+    await fixture.whenStable();
+
+    expect(ansage).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.menge()).toBe(5);
+  });
+
+  it('announces the bare number without a unit', async () => {
+    const ansage = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    const fixture = TestBed.createComponent(StepperFormHost);
+    fixture.detectChanges();
+
+    knoepfe(fixture)[0].click();
+    await fixture.whenStable();
+
+    expect(ansage).toHaveBeenCalledExactlyOnceWith('2', 'polite');
   });
 
   it('locks both buttons natively while the slider is locked', async () => {

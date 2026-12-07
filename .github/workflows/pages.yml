@@ -1,0 +1,70 @@
+# Documentation site on GitHub Pages: the demo application (every building
+# block in all of its states) at the root and the TypeDoc API reference under
+# /api/. Built from main after each push that touches the library, the demo or
+# the docs, and by hand.
+#
+# One-time setup: Settings → Pages → Build and deployment → Source "GitHub
+# Actions". Without it the deploy job fails with "Pages site not found".
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/zenit-ui/**'
+      - 'projects/ui-demo/**'
+      - 'typedoc.json'
+      - 'package-lock.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a running one finishes, so the site is never half new.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - id: pages
+        uses: actions/configure-pages@v5
+      # The site lives under /<repository>/, so the base href follows the
+      # path GitHub reports instead of being written down twice.
+      - name: Demo
+        run: npx ng build ui-demo --base-href "${{ steps.pages.outputs.base_path }}/"
+      - name: API reference
+        run: npx typedoc --out dist/ui-demo/browser/api
+      # Deep links such as /zenit-ui/formular: GitHub Pages answers unknown
+      # paths with 404.html, which then boots the router on that path.
+      - name: SPA fallback
+        run: |
+          cp dist/ui-demo/browser/index.html dist/ui-demo/browser/404.html
+          touch dist/ui-demo/browser/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/ui-demo/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

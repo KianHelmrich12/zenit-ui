@@ -87,9 +87,9 @@ let zaehler = 0;
       [attr.aria-valuenow]="stunde()"
       [attr.aria-valuetext]="ablesung()"
       (pointermove)="aufZeiger($event)"
-      (pointerleave)="zeiger.set(false)"
-      (focus)="zeiger.set(true)"
-      (blur)="zeiger.set(false)"
+      (pointerleave)="hover.set(false)"
+      (focus)="fokus.set(true)"
+      (blur)="fokus.set(false)"
       (keydown)="aufTaste($event)"
     >
       <svg
@@ -279,8 +279,15 @@ export class ZCostChart {
 
   /** The hour the cursor asks for, before the axis has its say. */
   private readonly gewaehlteStunde = signal(0);
-  /** Whether cross, dot and tooltip are shown: on hover and while focused. */
-  protected readonly zeiger = signal(false);
+  /** Whether the pointer is over the plot. */
+  protected readonly hover = signal(false);
+  /** Whether the plot has the focus. */
+  protected readonly fokus = signal(false);
+  /**
+   * Whether cross, dot and tooltip are shown: on hover and while focused. Kept as two sources, so
+   * a pointer leaving a focused plot does not hide the cursor the arrow keys still move.
+   */
+  protected readonly zeiger = computed(() => this.hover() || this.fokus());
 
   protected readonly flaeche = computed(() => zCostArea(this.breite()));
 
@@ -417,7 +424,7 @@ export class ZCostChart {
     const { x0, x1 } = this.flaeche();
     const inViewBox = ereignis.clientX - kasten.left;
     this.gewaehlteStunde.set(zCostHourAt((inViewBox - x0) / (x1 - x0), this.geometrie().maxHours));
-    this.zeiger.set(true);
+    this.hover.set(true);
   }
 
   protected aufTaste(ereignis: KeyboardEvent): void {
@@ -437,6 +444,6 @@ export class ZCostChart {
     }
     ereignis.preventDefault();
     this.gewaehlteStunde.set(Math.min(Math.max(ziel[ereignis.key], 0), grenze));
-    this.zeiger.set(true);
+    this.fokus.set(true);
   }
 }

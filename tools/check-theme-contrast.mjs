@@ -244,6 +244,13 @@ const PAARE = [
   // ground text-subtle may not be read on, so the count takes text-muted.
   ['--text-muted', '--surface-hover', 4.5],
 ];
+// chart-1 to chart-4, the series colours of a chart with several series
+// (docs/components/cost-chart.md): a line or a bar is a graphical object, so
+// 3:1 (WCAG 1.4.11) on every ground a chart can lie on. Not 4.5: axis labels,
+// legend text and tooltip values take the text colours (CLAUDE.md, "Farbe").
+for (const reihe of ['--chart-1', '--chart-2', '--chart-3', '--chart-4']) {
+  for (const grund of ['--bg', '--surface', '--surface-raised']) PAARE.push([reihe, grund, 3]);
+}
 for (const status of ['success', 'warning', 'danger', 'info']) {
   PAARE.push([`--${status}`, '--bg', 4.5]);
   PAARE.push([`--${status}`, '--surface', 4.5]);

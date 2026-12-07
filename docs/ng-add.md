@@ -15,7 +15,10 @@ alias `zenit-ui`, so imports and stylesheet paths stay `zenit-ui`. Run the
 schematic with `ng generate`, not `ng add`: `ng add @zenit-hosting/zenit-ui`
 would add the package a second time without the alias, and `ng add zenit-ui`
 would fetch the unscoped name from the public registry, which belongs to
-somebody else. See the warning in the package README.
+somebody else. See the warning in the package README. When `package.json` lists
+`@zenit-hosting/zenit-ui` but no `zenit-ui`, the schematic stops before it
+writes anything and names the fix: `npm uninstall @zenit-hosting/zenit-ui && npm
+install zenit-ui@npm:@zenit-hosting/zenit-ui`, then `ng generate zenit-ui:ng-add`.
 
 The collection has a second schematic for applications that come from Angular Material: `ng generate zenit-ui:migrate-material --path src/app/<route>` rewrites the mechanical usages (icons, buttons, tooltips, spinners, static chips, `imports`) and reports the rest. It is described in [`migrate-material.md`](migrate-material.md).
 
@@ -54,8 +57,8 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
    ]
    ```
 
-   With `--themes` the entry `zenit-ui/styles/themes.css` follows directly after
-   `tokens.css`. Existing entries are recognised in both spellings
+   With `--themes` the entry `zenit-ui/styles/themes.css` goes between
+   `overlay-prebuilt.css` and `zenit-ui.css`, as in the README. Existing entries are recognised in both spellings
    (`zenit-ui/styles/tokens.css` and `node_modules/zenit-ui/styles/tokens.css`)
    and in object form; they are moved into place as they are, so
    `{ "input": …, "bundleName": …, "inject": … }` keeps its keys. A `themes.css`
@@ -86,10 +89,13 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
 
 3. **`@angular/cdk`** – added to `dependencies` with the range of the installed
    Angular major (`^22.0.0` for Angular 22) when it is missing, followed by a
-   `NodePackageInstallTask`. An existing entry is left alone.
+   `NodePackageInstallTask`. An existing entry is left alone, in whichever of
+   `dependencies`, `devDependencies`, `peerDependencies` or
+   `optionalDependencies` it stands, with its range unchanged.
 
 4. **Fonts** – `material-icons`, `@fontsource/inter`, `@fontsource/space-grotesk`
-   and `@fontsource/jetbrains-mono` land in `devDependencies`, and their
+   and `@fontsource/jetbrains-mono` land in `devDependencies` unless they are
+   already listed in any dependency section, where they are left alone, and their
    `@import` rules are prepended to the project's global stylesheet: the first
    `styles` entry of the build target that is a `.css`, `.scss` or `.less` file
    inside the project. Entries under `node_modules` (such as
@@ -98,7 +104,9 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
    log names the manual step. The `layer(schriften)` around Material Icons is
    required, see the README. The same block is valid in SCSS, because every URL
    ends in `.css` and Sass (from 1.71) passes such rules through as plain CSS
-   imports.
+   imports. The block goes behind a leading `@charset` and, in SCSS, behind the
+   leading `@use` and `@forward` rules, which Sass requires before any other
+   rule; otherwise it opens the file.
 
 5. **Toast outlet** – `<z-toast-outlet />` is appended to the root component's
    template and `ZToastOutlet` is added to its `imports`, together with the
@@ -209,12 +217,12 @@ the schematic's. The init script carries a `<!-- prettier-ignore -->`.
 
 ## Options
 
-| Option | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `--project` | string | the only application | Application to wire up. It must have `projectType: "application"` and a `build` target whose builder ends in `:application`, `:browser` or `:browser-esbuild`; a library or an unknown name fails with a `SchematicsException` before anything is written. Without the option the workspace must have exactly one application, whose name is logged; with none or several the schematic fails and lists them. |
-| `--themes` | boolean | `false` | Also register `zenit-ui/styles/themes.css` and wire the theme without a flash: init script in `index.html`, `provideZenitTheme()`, `inlineCritical: false` for production. |
-| `--fonts` | boolean | `true` | Add the font packages and their imports. |
-| `--toast-outlet` | boolean | `true` | Mount `<z-toast-outlet />` in the root component. |
+| Option           | Type    | Default              | Meaning                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--project`      | string  | the only application | Application to wire up. It must have `projectType: "application"` and a `build` target whose builder ends in `:application`, `:browser` or `:browser-esbuild`; a library or an unknown name fails with a `SchematicsException` before anything is written. Without the option the workspace must have exactly one application, whose name is logged; with none or several the schematic fails and lists them. |
+| `--themes`       | boolean | `false`              | Also register `zenit-ui/styles/themes.css` and wire the theme without a flash: init script in `index.html`, `provideZenitTheme()`, `inlineCritical: false` for production.                                                                                                                                                                                                                                    |
+| `--fonts`        | boolean | `true`               | Add the font packages and their imports.                                                                                                                                                                                                                                                                                                                                                                      |
+| `--toast-outlet` | boolean | `true`               | Mount `<z-toast-outlet />` in the root component.                                                                                                                                                                                                                                                                                                                                                             |
 
 ## Working against a linked build
 
@@ -236,7 +244,7 @@ linked package and serves a mix of two builds, which usually shows up as a misle
 **The unit tests need one more line.** `preserveSymlinks` does reach Vitest — the
 `@angular/build:unit-test` builder reads it from the build target and passes it on as
 `resolve.preserveSymlinks` — but it has nothing to work on: a package under `node_modules` is
-*external* to the test bundle, so Vitest hands it to Node's own loader, and Node resolves a
+_external_ to the test bundle, so Vitest hands it to Node's own loader, and Node resolves a
 symlinked package to its real path no matter what Vite is configured to do. From there
 `@angular/core` comes out of the library workspace again, and every spec that touches a zenit-ui
 component fails with `NG0203` or a duplicated `@angular/core`.
@@ -281,12 +289,12 @@ here from an empty test target, with the real builder, in a throwaway workspace:
 into `node_modules` next to a second copy of `@angular/core`, and one spec comparing the
 `InjectionToken` class the package holds with the one the application imports.
 
-| Build target | `runnerConfig` | Runner config | Same `@angular/core` |
-| --- | --- | --- | --- |
-| `preserveSymlinks: true` | not set | file present | no |
-| `preserveSymlinks: true` | `true` | `server.deps.inline` | **yes** |
-| not set | `true` | `server.deps.inline` | no |
-| not set | `true` | `+ resolve.dedupe: ['@angular/core']` | **yes** |
+| Build target             | `runnerConfig` | Runner config                         | Same `@angular/core` |
+| ------------------------ | -------------- | ------------------------------------- | -------------------- |
+| `preserveSymlinks: true` | not set        | file present                          | no                   |
+| `preserveSymlinks: true` | `true`         | `server.deps.inline`                  | **yes**              |
+| not set                  | `true`         | `server.deps.inline`                  | no                   |
+| not set                  | `true`         | `+ resolve.dedupe: ['@angular/core']` | **yes**              |
 
 What is worth knowing before you copy it:
 

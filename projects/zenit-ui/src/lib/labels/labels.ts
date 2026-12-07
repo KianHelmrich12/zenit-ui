@@ -44,6 +44,17 @@ export interface ZLabels {
   /** Visible label of the page size select in `z-pagination`. */
   paginationPageSize: string;
 
+  /**
+   * The page indicator between the pagination buttons as a screen reader
+   * speaks it. The visible `2 / 5` in the mono face is hidden from assistive
+   * technology, because it would be read as "2 Schrägstrich 5".
+   *
+   * @param page Number of the current page, 1-based.
+   * @param pages Number of pages.
+   * @returns The spoken text, for example `Seite 2 von 5`.
+   */
+  paginationPage: (page: number, pages: number) => string;
+
   /** `aria-label` of the minus button of `z-slider`, shown with `steppers`. */
   sliderDecrease: string;
 
@@ -59,17 +70,103 @@ export interface ZLabels {
   /** Caption of the button that jumps back to the end of the log in `z-console`. */
   consoleJumpToEnd: string;
 
+  /**
+   * Visually hidden word before a `warn` line in `z-console`, read as
+   * "Warnung: 12:06:02 …", so the level is not only the line colour.
+   */
+  consoleWarn: string;
+
+  /** Visually hidden word before an `error` line in `z-console`, see {@link ZLabels.consoleWarn}. */
+  consoleError: string;
+
+  /**
+   * Status word at the end of `aria-valuetext` of the `z-metric` bar from 80
+   * percent, so the warning is not only the bar colour.
+   */
+  metricWarning: string;
+
+  /** Status word of the `z-metric` bar from 95 percent, see {@link ZLabels.metricWarning}. */
+  metricCritical: string;
+
+  /**
+   * The percentage at the start of `aria-valuetext` of the `z-metric` bar.
+   *
+   * @param value The clamped percentage, 0 to 100, unrounded.
+   * @returns The rendered percentage with at most one decimal and a
+   * non-breaking space before `%`, for example `89,4 %`.
+   */
+  metricPercent: (value: number) => string;
+
   /** `aria-label` of the menu button of `z-app-header`, shown below 900px. */
   headerMenu: string;
 
   /** `aria-label` of the close button on every toast in `z-toast-outlet`. */
   toastClose: string;
 
+  /**
+   * Visually hidden word before the text of a `z-alert` or toast with status
+   * `info`, read as "Hinweis: …", so the status is not only the colour.
+   */
+  statusInfo: string;
+
+  /** Visually hidden word for status `success`, see {@link ZLabels.statusInfo}. */
+  statusSuccess: string;
+
+  /** Visually hidden word for status `warning`, see {@link ZLabels.statusInfo}. */
+  statusWarning: string;
+
+  /** Visually hidden word for status `danger`, see {@link ZLabels.statusInfo}. */
+  statusDanger: string;
+
   /** Accessible name of the scrollable region `z-table-container`. */
   tableRegion: string;
 
+  /**
+   * Announcement of `th[zSortHeader]` after a click that sorts its column in
+   * ascending order. The focus stays on the button, so the changed `aria-sort`
+   * of the cell would go unheard.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, aufsteigend sortiert`.
+   */
+  sortAscending: (column: string) => string;
+
+  /**
+   * Announcement of `th[zSortHeader]` after a click that sorts its column in
+   * descending order.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, absteigend sortiert`.
+   */
+  sortDescending: (column: string) => string;
+
+  /**
+   * Announcement of `th[zSortHeader]` after a click that takes the sorting off
+   * its column.
+   *
+   * @param column The header text of the column.
+   * @returns The rendered sentence, for example `Name, nicht sortiert`.
+   */
+  sortNone: (column: string) => string;
+
   /** Caption of the "Ändern" button on a finished step of `z-wizard-step`. */
   wizardEdit: string;
+
+  /**
+   * Status word of a finished step in `z-wizard-step` and `z-stepper`, read by
+   * screen readers after the title. Visually the step shows it through its
+   * number and its summary.
+   */
+  stepDone: string;
+
+  /** Status word of the current step in `z-wizard-step` and `z-stepper`. */
+  stepCurrent: string;
+
+  /**
+   * Status word of a step that is still to come: a locked `z-wizard-step`, or a
+   * step after `current` in `z-stepper`.
+   */
+  stepUpcoming: string;
 
   /** The one line `z-combobox` shows when nothing matches and `emptyText` is empty. */
   comboboxEmpty: string;
@@ -204,6 +301,12 @@ export interface ZLabels {
   chartTableCapRow: (hours: number) => string;
 }
 
+/** German percentage: comma as the decimal mark, at most one decimal. */
+const PROZENT_DE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** English percentage: point as the decimal mark, at most one decimal. */
+const PROZENT_EN = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+
 /** German amount: comma as the decimal mark, non-breaking space before the currency. */
 function euroDe(wert: number, stellen: number): string {
   return `${wert.toFixed(stellen).replace('.', ',')}\u00a0€`;
@@ -236,15 +339,31 @@ export const Z_LABELS_DE = {
   paginationNav: 'Seitennavigation',
   paginationRange: (from, to, total, itemLabel) => `${from} bis ${to} von ${total} ${itemLabel}`,
   paginationPageSize: 'Einträge pro Seite',
+  paginationPage: (page, pages) => `Seite ${page} von ${pages}`,
   sliderDecrease: 'Verringern',
   sliderIncrease: 'Erhöhen',
   consoleLog: 'Serverlog',
   consoleInput: 'Befehl',
   consoleJumpToEnd: 'Zum Ende',
+  consoleWarn: 'Warnung',
+  consoleError: 'Fehler',
+  metricWarning: 'Warnung',
+  metricCritical: 'kritisch',
+  metricPercent: (value) => `${PROZENT_DE.format(value)}\u00a0%`,
   headerMenu: 'Menü',
   toastClose: 'Schließen',
+  statusInfo: 'Hinweis',
+  statusSuccess: 'Erfolg',
+  statusWarning: 'Warnung',
+  statusDanger: 'Fehler',
   tableRegion: 'Tabelle, seitlich scrollbar',
+  sortAscending: (column) => `${column}, aufsteigend sortiert`,
+  sortDescending: (column) => `${column}, absteigend sortiert`,
+  sortNone: (column) => `${column}, nicht sortiert`,
   wizardEdit: 'Ändern',
+  stepDone: 'erledigt',
+  stepCurrent: 'aktuell',
+  stepUpcoming: 'offen',
   comboboxEmpty: 'Kein Treffer',
   comboboxResults: (count) => (count === 1 ? '1 Treffer' : `${count} Treffer`),
   comboboxLoading: 'Lädt',
@@ -286,15 +405,31 @@ export const Z_LABELS_EN = {
   paginationNav: 'Pagination',
   paginationRange: (from, to, total, itemLabel) => `${from} to ${to} of ${total} ${itemLabel}`,
   paginationPageSize: 'Items per page',
+  paginationPage: (page, pages) => `Page ${page} of ${pages}`,
   sliderDecrease: 'Decrease',
   sliderIncrease: 'Increase',
   consoleLog: 'Server log',
   consoleInput: 'Command',
   consoleJumpToEnd: 'Jump to end',
+  consoleWarn: 'Warning',
+  consoleError: 'Error',
+  metricWarning: 'Warning',
+  metricCritical: 'critical',
+  metricPercent: (value) => `${PROZENT_EN.format(value)}\u00a0%`,
   headerMenu: 'Menu',
   toastClose: 'Close',
+  statusInfo: 'Info',
+  statusSuccess: 'Success',
+  statusWarning: 'Warning',
+  statusDanger: 'Error',
   tableRegion: 'Table, scrollable horizontally',
+  sortAscending: (column) => `${column}, sorted ascending`,
+  sortDescending: (column) => `${column}, sorted descending`,
+  sortNone: (column) => `${column}, not sorted`,
   wizardEdit: 'Change',
+  stepDone: 'done',
+  stepCurrent: 'current',
+  stepUpcoming: 'upcoming',
   comboboxEmpty: 'No match',
   comboboxResults: (count) => (count === 1 ? '1 result' : `${count} results`),
   comboboxLoading: 'Loading',

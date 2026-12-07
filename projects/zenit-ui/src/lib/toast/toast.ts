@@ -15,7 +15,9 @@ import {
  * announced politely, unless {@link ZToastOptions.live} says otherwise.
  *
  * The status is never the colour alone: the toast text itself says what
- * happened, so a colour-blind reader and a screen reader get the same message.
+ * happened, and for every status but `neutral` the outlet reads a status word
+ * before it ("Fehler: …"), so a colour-blind reader and a screen reader get
+ * the same message.
  */
 export type ZToastStatus = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -97,10 +99,11 @@ export interface ZToastConfig {
   readonly maxVisible?: number;
   /**
    * What a new toast does while {@link maxVisible} toasts are visible.
-   * `'replace'` closes the oldest toast that is not standing and waits only
-   * when every visible toast is standing. `'queue'` never closes one: the new
-   * toast waits until a place is free. Standing means `duration: 0` or an
-   * action; such a toast is never closed to make room, in either mode.
+   * `'replace'` closes the oldest toast that is not standing and not paused
+   * (pointer over it or focus inside) and waits only when every visible toast
+   * is one of those. `'queue'` never closes one: the new toast waits until a
+   * place is free. Standing means `duration: 0` or an action; such a toast is
+   * never closed to make room, in either mode.
    *
    * @default 'replace'
    */
@@ -170,6 +173,10 @@ interface Wartend {
 export class ZToast {
   private letzteId = 0;
   private readonly timer = new Map<number, ReturnType<typeof setTimeout>>();
+  /** When the running timer of a toast fires, as `Date.now()` milliseconds. */
+  private readonly ende = new Map<number, number>();
+  /** Remaining milliseconds of a paused toast; its timer is cleared meanwhile. */
+  private readonly pausiert = new Map<number, number>();
   private readonly liste = signal<readonly ZToastItem[]>([]);
   private warteschlange: readonly Wartend[] = [];
   private readonly config = inject(Z_TOAST_CONFIG);
@@ -285,6 +292,8 @@ export class ZToast {
     if (id === undefined) {
       this.timer.forEach((timer) => clearTimeout(timer));
       this.timer.clear();
+      this.ende.clear();
+      this.pausiert.clear();
       this.stehend.clear();
       this.warteschlange = [];
       this.liste.set([]);
@@ -292,10 +301,60 @@ export class ZToast {
     }
     clearTimeout(this.timer.get(id));
     this.timer.delete(id);
+    this.ende.delete(id);
+    this.pausiert.delete(id);
     this.stehend.delete(id);
     this.warteschlange = this.warteschlange.filter((w) => w.toast.id !== id);
     this.liste.update((alt) => alt.filter((t) => t.id !== id));
     this.nachruecken();
+  }
+
+  /**
+   * Stops the timer of a visible toast and keeps the time it has left, so a
+   * toast does not disappear while someone reads it or works in it. Called by
+   * `z-toast-outlet` while the pointer or the focus is inside the toast. A toast
+   * without a timer (`duration: 0`), a waiting one and one that is already
+   * paused stay as they are.
+   *
+   * @internal Wiring between `z-toast-outlet` and the service, not meant to be
+   *   called by applications.
+   * @param id id of the toast.
+   */
+  pausiere(id: number): void {
+    const ende = this.ende.get(id);
+    if (ende === undefined || this.pausiert.has(id)) {
+      return;
+    }
+    clearTimeout(this.timer.get(id));
+    this.timer.delete(id);
+    this.ende.delete(id);
+    this.pausiert.set(id, Math.max(0, ende - Date.now()));
+  }
+
+  /**
+   * Restarts the timer of a paused toast with the time it had left. Without a
+   * pause, for example for a toast with `duration: 0`, nothing happens.
+   *
+   * @internal Wiring between `z-toast-outlet` and the service, not meant to be
+   *   called by applications.
+   * @param id id of the toast.
+   */
+  setzeFort(id: number): void {
+    const rest = this.pausiert.get(id);
+    if (rest === undefined) {
+      return;
+    }
+    this.pausiert.delete(id);
+    this.starteTimer(id, rest);
+  }
+
+  /** Starts the timer that closes a toast after `dauer` milliseconds. */
+  private starteTimer(id: number, dauer: number): void {
+    this.ende.set(id, Date.now() + dauer);
+    this.timer.set(
+      id,
+      setTimeout(() => this.dismiss(id), dauer),
+    );
   }
 
   /**
@@ -305,13 +364,15 @@ export class ZToast {
    * waits. One and not a loop: a loop would also close the toast that just
    * moved in, and every further one after it, so a waiting toast could vanish
    * without ever having been in `toasts`. Only visible toasts give way; a
-   * waiting one is never dropped.
+   * waiting one is never dropped. A paused toast, one the pointer is over or
+   * the focus is inside, does not give way either: while only standing or
+   * paused toasts are visible, the new toast waits.
    */
   private platzMachen(): void {
     if (this.warteschlange.length === 0 || this.liste().length < this.hoechstens) {
       return;
     }
-    const aeltester = this.liste().find((t) => !this.stehend.has(t.id));
+    const aeltester = this.liste().find((t) => !this.stehend.has(t.id) && !this.pausiert.has(t.id));
     if (aeltester) {
       this.dismiss(aeltester.id);
     }
@@ -324,10 +385,7 @@ export class ZToast {
       this.warteschlange = rest;
       this.liste.update((alt) => [...alt, toast]);
       if (dauer > 0) {
-        this.timer.set(
-          toast.id,
-          setTimeout(() => this.dismiss(toast.id), dauer),
-        );
+        this.starteTimer(toast.id, dauer);
       }
     }
   }

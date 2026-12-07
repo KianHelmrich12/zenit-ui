@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, numberAttribute } from '@angular/core';
+import { injectZLabels } from '../labels';
 
 /**
  * Step indicator for a multi-step flow. Belongs in the order assistant, where
@@ -6,9 +7,12 @@ import { ChangeDetectionStrategy, Component, input, numberAttribute } from '@ang
  *
  * Renders an `<ol class="z-steps">` with one `<li class="z-step">` per entry of
  * `steps`, each opened by its position in `.z-step__num`. Steps before `current`
- * get `z-step--done`, the current one carries `aria-current="step"`. The ordered
- * list conveys the sequence to assistive technology; the component is static
- * text and adds no focus or keyboard handling of its own.
+ * get `z-step--done`, the current one carries `aria-current="step"`. Every step
+ * ends in a visually hidden status word from the label registry (`stepDone`,
+ * `stepCurrent`, `stepUpcoming`: "erledigt", "aktuell", "offen"), so the state
+ * is spoken as a word and not only drawn. The ordered list conveys the sequence
+ * to assistive technology; the component is static text and adds no focus or
+ * keyboard handling of its own.
  *
  * @example
  * ```html
@@ -27,6 +31,7 @@ import { ChangeDetectionStrategy, Component, input, numberAttribute } from '@ang
         >
           <span class="z-step__num">{{ $index + 1 }}</span
           >{{ schritt }}
+          <span class="z-visually-hidden">{{ statusWort($index) }}</span>
         </li>
       }
     </ol>
@@ -49,4 +54,15 @@ export class ZStepper {
    * @default 0
    */
   readonly current = input(0, { transform: numberAttribute });
+
+  protected readonly etiketten = injectZLabels();
+
+  /** The state of the step at `index` as a word, for screen readers. */
+  protected statusWort(index: number): string {
+    const aktuell = this.current();
+    if (index < aktuell) {
+      return this.etiketten.stepDone;
+    }
+    return index === aktuell ? this.etiketten.stepCurrent : this.etiketten.stepUpcoming;
+  }
 }

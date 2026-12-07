@@ -136,3 +136,15 @@
 @media (max-width: 640px) {
   .z-table__sort { min-height: var(--control-md); }
 }
+
+/* Addition to the reference: Windows forced colors (high contrast). The fill
+   of a meter is a background only and became Canvas, so every usage bar read
+   as empty. The fill keeps a system colour, and an outline, which takes no
+   space, marks the length of the track. System colours only: forced colors
+   replaces the tokens anyway, and nothing here applies outside it. */
+@media (forced-colors: active) {
+  .z-meter { outline: 1px solid CanvasText; }
+  .z-meter__fill,
+  .z-meter--warning .z-meter__fill,
+  .z-meter--danger .z-meter__fill { forced-color-adjust: none; background: CanvasText; }
+}

@@ -31,15 +31,31 @@ parameters.
 | `paginationNav`      | `z-pagination`, accessible name of the `<nav>` around the pager            | `Seitennavigation`                                       | `Pagination`                                            |
 | `paginationRange`    | `z-pagination`, the sentence in front of the buttons                       | `` `${from} bis ${to} von ${total} ${itemLabel}` ``      | `` `${from} to ${to} of ${total} ${itemLabel}` ``       |
 | `paginationPageSize` | `z-pagination`, visible label of the page size select                      | `Einträge pro Seite`                                     | `Items per page`                                        |
+| `paginationPage`     | `z-pagination`, the page indicator as a screen reader speaks it            | `` `Seite ${page} von ${pages}` ``                       | `` `Page ${page} of ${pages}` ``                        |
 | `sliderDecrease`     | `z-slider`, `aria-label` of the minus button, with `steppers`              | `Verringern`                                             | `Decrease`                                              |
 | `sliderIncrease`     | `z-slider`, `aria-label` of the plus button, with `steppers`               | `Erhöhen`                                                | `Increase`                                              |
 | `consoleLog`         | `z-console`, `aria-label` of the log region                                | `Serverlog`                                              | `Server log`                                            |
 | `consoleInput`       | `z-console`, `aria-label` of the command input                             | `Befehl`                                                 | `Command`                                               |
 | `consoleJumpToEnd`   | `z-console`, caption of the jump-to-end button                             | `Zum Ende`                                               | `Jump to end`                                           |
+| `consoleWarn`        | `z-console`, visually hidden word before a `warn` line                     | `Warnung`                                                | `Warning`                                               |
+| `consoleError`       | `z-console`, visually hidden word before an `error` line                   | `Fehler`                                                 | `Error`                                                 |
+| `metricWarning`      | `z-metric`, status word in `aria-valuetext` of the bar from 80 percent     | `Warnung`                                                | `Warning`                                               |
+| `metricCritical`     | `z-metric`, status word in `aria-valuetext` of the bar from 95 percent     | `kritisch`                                               | `critical`                                              |
+| `metricPercent`      | `z-metric`, the percentage at the start of `aria-valuetext` of the bar     | `` `89,4 %` ``                                           | `` `89.4 %` ``                                          |
 | `headerMenu`         | `z-app-header`, `aria-label` of the menu button below 900px                | `Menü`                                                   | `Menu`                                                  |
 | `toastClose`         | `z-toast-outlet`, `aria-label` of the close button                         | `Schließen`                                              | `Close`                                                 |
+| `statusInfo`         | `z-alert`, `z-toast-outlet`, hidden word before an `info` text             | `Hinweis`                                                | `Info`                                                  |
+| `statusSuccess`      | `z-alert`, `z-toast-outlet`, hidden word before a `success` text           | `Erfolg`                                                 | `Success`                                               |
+| `statusWarning`      | `z-alert`, `z-toast-outlet`, hidden word before a `warning` text           | `Warnung`                                                | `Warning`                                               |
+| `statusDanger`       | `z-alert`, `z-toast-outlet`, hidden word before a `danger` text            | `Fehler`                                                 | `Error`                                                 |
 | `tableRegion`        | `z-table-container`, accessible name of the scrollable region              | `Tabelle, seitlich scrollbar`                            | `Table, scrollable horizontally`                        |
+| `sortAscending`      | `th[zSortHeader]`, announcement after a click that sorts ascending         | `` `${column}, aufsteigend sortiert` ``                  | `` `${column}, sorted ascending` ``                     |
+| `sortDescending`     | `th[zSortHeader]`, announcement after a click that sorts descending        | `` `${column}, absteigend sortiert` ``                   | `` `${column}, sorted descending` ``                    |
+| `sortNone`           | `th[zSortHeader]`, announcement after a click that takes the sorting off   | `` `${column}, nicht sortiert` ``                        | `` `${column}, not sorted` ``                           |
 | `wizardEdit`         | `z-wizard-step`, caption of the button on a finished step                  | `Ändern`                                                 | `Change`                                                |
+| `stepDone`           | `z-wizard-step`, `z-stepper`, hidden status word of a finished step        | `erledigt`                                               | `done`                                                  |
+| `stepCurrent`        | `z-wizard-step`, `z-stepper`, hidden status word of the current step       | `aktuell`                                                | `current`                                               |
+| `stepUpcoming`       | `z-wizard-step`, `z-stepper`, hidden status word of a step still to come   | `offen`                                                  | `upcoming`                                              |
 | `comboboxEmpty`      | `z-combobox`, the row shown when nothing matches, if `emptyText` is empty  | `Kein Treffer`                                           | `No match`                                              |
 | `comboboxResults`    | `z-combobox`, the live region with the number of matches                   | `` `${count} Treffer` ``                                 | `` `${count} results` ``                                |
 | `comboboxLoading`    | `z-combobox`, the waiting row and its announcement, while `loading` is set | `Lädt`                                                   | `Loading`                                               |
@@ -65,14 +81,15 @@ parameters.
 The keys that take parameters are functions: `comboboxResults` (`(count) => string`),
 `comboboxUseCustom` (`(text) => string`), `comboboxMinQuery` (`(count) => string`), `paginationRange`
 (`(from, to, total, itemLabel) => string`, where `from` and `to` are the entry numbers of the
-current page, 1-based), `chartDesc`
+current page, 1-based), `paginationPage` (`(page, pages) => string`), `chartDesc`
 (`(base, rate, cap, capHours) => string`) and the number formats of `z-cost-chart`
 (`chartMoney`, `chartAxisMoney`, `chartAxisHours`, `chartBaseLabel`, `chartCapLabel`,
-`chartPlayed` and `chartTableCapRow`, each `(n: number) => string`). The German formats write a
+`chartPlayed` and `chartTableCapRow`, each `(n: number) => string`) and of `z-metric`
+(`metricPercent`, `(value: number) => string`). The German formats write a
 comma as the decimal mark and a non-breaking space before the currency; the English ones put the
 currency in front with a point. The non-breaking space before a unit is a rule of the system, not
-of the German language, so `chartAxisHours`, `chartCapLabel` and `chartPlayed` carry it in both
-sets.
+of the German language, so `chartAxisHours`, `chartCapLabel`, `chartPlayed` and `metricPercent`
+carry it in both sets.
 
 ## Application-wide
 

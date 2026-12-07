@@ -109,6 +109,23 @@ describe('ZPagination', () => {
     );
   });
 
+  it('speaks the page indicator in words and hides the slash from screen readers', async () => {
+    const fixture = TestBed.createComponent(PagerHost);
+    fixture.detectChanges();
+    const sichtbar: HTMLElement = fixture.nativeElement.querySelector('.z-pager__nav .z-mono');
+    const gesprochen = (): string =>
+      fixture.nativeElement.querySelector('.z-pager__nav .z-visually-hidden')?.textContent?.trim();
+
+    expect(sichtbar.getAttribute('aria-hidden')).toBe('true');
+    expect(gesprochen()).toBe('Seite 1 von 5');
+
+    fixture.componentInstance.seite.set(2);
+    await fixture.whenStable();
+
+    expect(sichtbar.textContent?.trim()).toBe('2 / 5');
+    expect(gesprochen()).toBe('Seite 2 von 5');
+  });
+
   it('gives both nav buttons type="button" so a pager inside a form does not submit', () => {
     const fixture = TestBed.createComponent(PagerHost);
     fixture.detectChanges();
@@ -306,6 +323,11 @@ describe('ZPagination', () => {
     const [zurueck, weiter] = nav(ausRegistry);
 
     expect(bereich(ausRegistry)).toBe('1 to 25 of 118 Transaktionen');
+    expect(
+      ausRegistry.nativeElement
+        .querySelector('.z-pager__nav .z-visually-hidden')
+        .textContent.trim(),
+    ).toBe('Page 1 of 5');
     expect(zurueck.getAttribute('aria-label')).toBe('Previous page');
     expect(weiter.getAttribute('aria-label')).toBe('Next page');
 

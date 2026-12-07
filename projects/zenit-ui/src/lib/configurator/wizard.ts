@@ -1,9 +1,11 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   contentChildren,
   Directive,
+  ElementRef,
   inject,
   input,
   output,
@@ -42,9 +44,15 @@ export class ZWizardActions {}
  * the flex row that puts "Zurück" left and "Weiter" right.
  *
  * Accessibility: `role="listitem"`, and `aria-current="step"` while it is the
- * current one. A locked step renders no body at all, so nothing in it can be
- * reached by Tab. The title carries `tabindex="-1"`, so the caller can move
- * the focus onto it after "Weiter" or "Ändern". The "Ändern" buttons of a
+ * current one. Next to the title stands a visually hidden status word from the
+ * label registry (`stepDone`, `stepCurrent`, `stepUpcoming`: "erledigt",
+ * "aktuell", "offen"), so the state is spoken as a word and not only drawn. A
+ * locked step renders no body at all, so nothing in it can be reached by Tab.
+ * The title carries `tabindex="-1"`. When a step becomes the current one after
+ * having been another state, it moves the focus onto its title, provided the
+ * focus was inside the wizard or fell to `<body>` because the pressed
+ * "Weiter" or "Ändern" went away with its step; focus the caller put somewhere
+ * else stays there, and the first render never moves it. The "Ändern" buttons of a
  * wizard read differently, because the accessible name is built from the
  * visible caption and the title of the step ("Ändern Inhalt"), which keeps the
  * written word at the start of the spoken one.
@@ -74,6 +82,7 @@ export class ZWizardActions {}
           <h3 class="z-wstep__title" [attr.id]="titelId" tabindex="-1">{{ title() }}</h3>
         }
       }
+      <span class="z-visually-hidden">{{ statusWort() }}</span>
       @if (summary()) {
         <span class="z-wstep__summary">{{ summary() }}</span>
       }
@@ -166,6 +175,43 @@ export class ZWizardStep {
   protected readonly titelId = `z-wstep-t-${++schrittZaehler}`;
   protected readonly knopfId = `z-wstep-e-${schrittZaehler}`;
   private readonly wizard = inject(ZWizard, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** The state as a word, for screen readers. */
+  protected readonly statusWort = computed(() => {
+    switch (this.state()) {
+      case 'done':
+        return this.etiketten.stepDone;
+      case 'current':
+        return this.etiketten.stepCurrent;
+      default:
+        return this.etiketten.stepUpcoming;
+    }
+  });
+
+  /** State at the previous render; `undefined` before the first one. */
+  private vorherigerZustand: ZWizardState | undefined;
+
+  constructor() {
+    // After the render, so the body of the step that was current before, and
+    // with it the pressed "Weiter", is already gone. Never runs on the server.
+    afterRenderEffect(() => {
+      const zustand = this.state();
+      const vorher = this.vorherigerZustand;
+      this.vorherigerZustand = zustand;
+      if (vorher === undefined || vorher === zustand || zustand !== 'current') {
+        return;
+      }
+      const element = this.host.nativeElement;
+      const dokument = element.ownerDocument;
+      const aktiv = dokument.activeElement;
+      const rahmen = element.closest('.z-wizard') ?? element;
+      if (aktiv && aktiv !== dokument.body && !rahmen.contains(aktiv)) {
+        return;
+      }
+      element.querySelector<HTMLElement>(':scope > .z-wstep__head > .z-wstep__title')?.focus();
+    });
+  }
 
   /**
    * Position in the wizard, 1-based. It is read from the parent instead of

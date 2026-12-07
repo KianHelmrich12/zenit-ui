@@ -77,6 +77,29 @@ describe('ZInputAction', () => {
     expect(fixture.componentInstance.gerufen()).toBe('SOMMER');
   });
 
+  it('fires nothing on the Enter that commits an IME composition', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+
+    // isComposing, and the keyCode 229 older Safari versions send instead.
+    for (const init of [{ keyCode: 13, isComposing: true }, { keyCode: 229 }]) {
+      const ereignis = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      feld(fixture).dispatchEvent(ereignis);
+      fixture.detectChanges();
+
+      expect(ereignis.defaultPrevented).toBe(false);
+      expect(fixture.componentInstance.gerufen()).toBeNull();
+    }
+
+    enter(fixture);
+    expect(fixture.componentInstance.gerufen()).toBe('ZENIT10');
+  });
+
   it('reports what was typed through the two-way binding', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();

@@ -25,6 +25,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { FormValueControl } from '@angular/forms/signals';
+import { komponiert } from '../a11y/ime';
 import { ZField } from '../field';
 import { ZIcon } from '../icon';
 import { injectZLabels } from '../labels';
@@ -785,6 +786,12 @@ export class ZCombobox implements ControlValueAccessor, FormValueControl<string>
   }
 
   protected aufTaste(ereignis: KeyboardEvent): void {
+    // While an input method composes, Enter commits the composition and the
+    // arrows move through its candidates. None of them belongs to the list,
+    // Escape included, which cancels the composition and not the panel.
+    if (komponiert(ereignis)) {
+      return;
+    }
     if (ereignis.key === 'Escape') {
       // Closes the panel and puts the chosen label back. It never empties the
       // field, so a second Escape has nothing left to take away. While the

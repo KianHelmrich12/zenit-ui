@@ -95,4 +95,142 @@ describe('ZSkipLink', () => {
     expect(warnungen.length).toBe(1);
     expect(warnungen[0]).toContain('without a target fragment');
   });
+
+  describe('click', () => {
+    let base: HTMLBaseElement;
+
+    beforeEach(() => {
+      // Both applications set <base href="/">, which turns "#inhalt" into
+      // "/#inhalt" for the browser. The directive must not let that through.
+      base = document.createElement('base');
+      base.href = '/';
+      document.head.appendChild(base);
+    });
+
+    afterEach(() => {
+      base.remove();
+    });
+
+    /**
+     * Dispatches a click and reports whether the directive prevented the
+     * default. A listener on the document cancels the click afterwards, so jsdom
+     * does not try to follow the links the directive leaves to the browser.
+     */
+    function klick(
+      link: HTMLAnchorElement,
+      init: MouseEventInit = {},
+    ): { defaultPrevented: boolean } {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      let verhindert = false;
+      const abfangen = (e: Event): void => {
+        verhindert = e.defaultPrevented;
+        e.preventDefault();
+      };
+      document.addEventListener('click', abfangen, { once: true });
+      link.dispatchEvent(event);
+      document.removeEventListener('click', abfangen);
+      return { defaultPrevented: verhindert };
+    }
+
+    it('moves the focus to the target and keeps the URL', () => {
+      const { link } = baue();
+      const vorher = location.href;
+      const main = document.getElementById('inhalt') as HTMLElement;
+      const scrollen = vi.fn();
+      main.scrollIntoView = scrollen;
+
+      const event = klick(link);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(main);
+      expect(location.href).toBe(vorher);
+      // focus() already scrolled; no second scroll.
+      expect(scrollen).not.toHaveBeenCalled();
+    });
+
+    it('scrolls to a target that cannot take focus', () => {
+      const { link, host } = baue();
+      host.fokussierbar.set(false);
+      TestBed.tick();
+      const main = document.getElementById('inhalt') as HTMLElement;
+      const scrollen = vi.fn();
+      main.scrollIntoView = scrollen;
+
+      const event = klick(link);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).not.toBe(main);
+      expect(scrollen).toHaveBeenCalledTimes(1);
+      expect(scrollen).toHaveBeenCalledWith();
+    });
+
+    it('leaves the click to the browser when the target is missing', () => {
+      const { link, host } = baue();
+      host.mitZiel.set(false);
+      TestBed.tick();
+
+      expect(klick(link).defaultPrevented).toBe(false);
+    });
+
+    it('leaves the click to the browser for an href without a fragment, with an empty one or with a path', () => {
+      const { link, host } = baue();
+      host.ziel.set('/inhalt');
+      TestBed.tick();
+      expect(klick(link).defaultPrevented).toBe(false);
+
+      host.ziel.set('/andere-seite#inhalt');
+      TestBed.tick();
+      expect(klick(link).defaultPrevented).toBe(false);
+
+      host.ziel.set('#');
+      TestBed.tick();
+      expect(klick(link).defaultPrevented).toBe(false);
+    });
+
+    it('leaves modifier clicks and other buttons to the browser', () => {
+      const { link } = baue();
+      const main = document.getElementById('inhalt') as HTMLElement;
+
+      for (const init of [
+        { ctrlKey: true },
+        { metaKey: true },
+        { shiftKey: true },
+        { altKey: true },
+        { button: 1 },
+      ] satisfies MouseEventInit[]) {
+        expect(klick(link, init).defaultPrevented).toBe(false);
+      }
+      expect(document.activeElement).not.toBe(main);
+    });
+
+    it('does nothing for a click another handler already prevented', () => {
+      const { link } = baue();
+      const main = document.getElementById('inhalt') as HTMLElement;
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      event.preventDefault();
+
+      link.dispatchEvent(event);
+
+      expect(document.activeElement).not.toBe(main);
+    });
+
+    it('does not throw on a fragment that cannot be decoded', () => {
+      const { link, host } = baue();
+      host.ziel.set('#%');
+      TestBed.tick();
+
+      let event: { defaultPrevented: boolean } | undefined;
+      expect(() => (event = klick(link))).not.toThrow();
+      expect(event?.defaultPrevented).toBe(false);
+    });
+
+    it('finds a target whose id needs decoding', () => {
+      const { link, host } = baue();
+      host.ziel.set('#%69nhalt');
+      TestBed.tick();
+
+      expect(klick(link).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(document.getElementById('inhalt'));
+    });
+  });
 });

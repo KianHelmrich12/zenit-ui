@@ -16,8 +16,16 @@ export default defineConfig({
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: [['list']],
+  // A test.only committed by mistake would shrink the CI run to one green test.
+  forbidOnly: !!process.env['CI'],
+  // In CI an HTML report and a trace of every failed test; report and results get folders
+  // of their own, so this run does not clear those of the other suites.
+  reporter: process.env['CI']
+    ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/interaktion' }]]
+    : [['list']],
+  outputDir: 'test-results/interaktion',
   use: {
+    trace: process.env['CI'] ? 'retain-on-failure' : 'off',
     ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
     // Native date and time fields render in the browser language: on an en-US runner

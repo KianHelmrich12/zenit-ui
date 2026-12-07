@@ -23,21 +23,21 @@ import { ZInputAction } from 'zenit-ui';
 
 Selector: `z-input-action`
 
-| Input         | Type      | Default | Description                                                          |
-| ------------- | --------- | ------- | -------------------------------------------------------------------- |
-| `label`       | `string`  | `''`    | Visible label above the field. "(optional)" belongs in here.         |
+| Input         | Type      | Default | Description                                                           |
+| ------------- | --------- | ------- | --------------------------------------------------------------------- |
+| `label`       | `string`  | `''`    | Visible label above the field. "(optional)" belongs in here.          |
 | `ariaLabel`   | `string`  | `''`    | Accessible name where `label` is empty. A visible label wins over it. |
-| `actionLabel` | `string`  | `''`    | Caption of the button, a verb: "Einlösen", "Prüfen", "Hinzufügen".   |
-| `value`       | `string`  | `''`    | What stands in the field, two-way bindable through `[(value)]`.      |
-| `success`     | `string`  | `''`    | The effect of a successful check, in `success`.                      |
-| `error`       | `string`  | `''`    | Why it failed, in `danger`. Also sets `aria-invalid` on the field.   |
-| `loading`     | `boolean` | `false` | Spinner in the button, button locked, Enter does nothing.            |
-| `disabled`    | `boolean` | `false` | Locks field and button.                                              |
+| `actionLabel` | `string`  | `''`    | Caption of the button, a verb: "Einlösen", "Prüfen", "Hinzufügen".    |
+| `value`       | `string`  | `''`    | What stands in the field, two-way bindable through `[(value)]`.       |
+| `success`     | `string`  | `''`    | The effect of a successful check, in `success`.                       |
+| `error`       | `string`  | `''`    | Why it failed, in `danger`. Also sets `aria-invalid` on the field.    |
+| `loading`     | `boolean` | `false` | Spinner in the button, button locked, Enter does nothing.             |
+| `disabled`    | `boolean` | `false` | Locks field and button.                                               |
 
-| Output        | Payload  | Fires when                                                               |
-| ------------- | -------- | ------------------------------------------------------------------------ |
-| `action`      | `string` | the button is pressed or Enter is hit, with the **trimmed** value        |
-| `valueChange` | `string` | the field is typed in (the `model()` companion)                          |
+| Output        | Payload  | Fires when                                                        |
+| ------------- | -------- | ----------------------------------------------------------------- |
+| `action`      | `string` | the button is pressed or Enter is hit, with the **trimmed** value |
+| `valueChange` | `string` | the field is typed in (the `model()` companion)                   |
 
 No content projection.
 
@@ -90,19 +90,21 @@ Checking a subdomain:
 
 ## States
 
-| State    | How it looks                                                              | How to trigger it       |
-| -------- | ------------------------------------------------------------------------- | ----------------------- |
-| Rest     | field and secondary button in one row                                     | default                 |
-| Focus    | 2px ring in `focus` with 2px offset on field or button                    | Tab                     |
-| Loading  | spinner before the caption, button locked                                 | `loading`               |
-| Success  | `.z-field__success` under the field, in `success`                         | `success`               |
-| Error    | `.z-field__error` under the field, `aria-invalid` and the danger border   | `error`                 |
-| Disabled | field and button at 45 percent, `cursor: not-allowed`                     | `disabled`              |
+| State    | How it looks                                                            | How to trigger it |
+| -------- | ----------------------------------------------------------------------- | ----------------- |
+| Rest     | field and secondary button in one row                                   | default           |
+| Focus    | 2px ring in `focus` with 2px offset on field or button                  | Tab               |
+| Loading  | spinner before the caption, button locked                               | `loading`         |
+| Success  | `.z-field__success` under the field, in `success`                       | `success`         |
+| Error    | `.z-field__error` under the field, `aria-invalid` and the danger border | `error`           |
+| Disabled | field and button at 45 percent, `cursor: not-allowed`                   | `disabled`        |
 
 ## Accessibility
 
 - The label is a real `<label for>`, never only a placeholder, and "(optional)" belongs in it.
 - Enter in the field triggers the button, but not on an empty field and not while `loading` holds.
+- While an input method (IME) is composing, for Japanese or Chinese for example, the Enter that
+  commits the composition stays with the input method and does not fire `action`.
 - Without a visible label the field takes `ariaLabel`, so it is never an unnamed control.
 - The payload of `action` is the trimmed value, which is the one the component checked for
   emptiness a line earlier.
@@ -119,13 +121,13 @@ Both are `--control-md` tall, which already meets the mobile minimum.
 
 ## Rendered classes and tokens
 
-| Class              | Applies when                        |
-| ------------------ | ----------------------------------- |
-| `z-field`          | the wrapper                         |
-| `z-field__label`   | the visible label                   |
-| `z-input-action`   | the row of field and button         |
-| `z-field__success` | the success live region             |
-| `z-field__error`   | the error live region               |
+| Class              | Applies when                |
+| ------------------ | --------------------------- |
+| `z-field`          | the wrapper                 |
+| `z-field__label`   | the visible label           |
+| `z-input-action`   | the row of field and button |
+| `z-field__success` | the success live region     |
+| `z-field__error`   | the error live region       |
 
 Tokens: `--success` and `--danger` for the two answers, `--space-1` and `--space-2` for the gaps.
 The 12px type of the two sentences is a literal value from the reference stylesheet.

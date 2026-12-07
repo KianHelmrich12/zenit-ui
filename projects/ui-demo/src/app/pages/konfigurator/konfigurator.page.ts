@@ -476,7 +476,7 @@ export class FreieEingabe {
       <p class="demo-cap caption">Dieselbe Leiste als Sammelaktion in einer Liste.</p>
       <div class="demo-rahmen">
         <p class="demo-grund body-sm">Dateiliste.</p>
-        <z-sticky-bar price="2 ausgewählt" summary="world.zip, plugins.zip">
+        <z-sticky-bar price="2 ausgewählt" summary="world.zip, plugins.zip" announce>
           <button zBtn="secondary" type="button">Herunterladen</button>
         </z-sticky-bar>
       </div>

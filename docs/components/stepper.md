@@ -70,6 +70,9 @@ the done steps links back, those links bring their own states.
 - The markup is an `<ol>` with one `<li>` per step, so the sequence reaches assistive technology
   through the list itself.
 - The current step carries `aria-current="step"`.
+- Every step ends in a visually hidden status word, "erledigt", "aktuell" or "offen", from the
+  label keys `stepDone`, `stepCurrent` and `stepUpcoming`, so the state is spoken as a word and not
+  only drawn as a filled or bordered number. Override them with `provideZenitLabels`.
 - The step number is visible text in front of the label, so it is read along with it.
 - The component adds no keyboard handling. Done steps that should be links back are the caller's
   own `<a>` elements around the labels.
@@ -81,12 +84,13 @@ labels do not fit. Nothing shrinks, so at 360px a four-step flow wraps rather th
 
 ## Rendered classes and tokens
 
-| Class          | Applies when               |
-| -------------- | -------------------------- |
-| `z-steps`      | on the `<ol>`, always      |
-| `z-step`       | on each `<li>`, always     |
-| `z-step--done` | index lower than `current` |
-| `z-step__num`  | on the number, always      |
+| Class               | Applies when               |
+| ------------------- | -------------------------- |
+| `z-steps`           | on the `<ol>`, always      |
+| `z-step`            | on each `<li>`, always     |
+| `z-step--done`      | index lower than `current` |
+| `z-step__num`       | on the number, always      |
+| `z-visually-hidden` | on the status word, always |
 
 Tokens: `--space-2` and `--space-5` for the gaps, `--border-control` for the open circle,
 `--radius-full`, `--font-mono` for the number, `--text-muted` and `--text` for the labels, `--bg`

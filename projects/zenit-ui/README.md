@@ -206,38 +206,48 @@ Entries marked "(addition)" are not part of the reference table (`spec/guideline
 | Button | `button[zBtn]`, `a[zBtn]` | `zBtn: 'primary' \| 'secondary' \| 'ghost' \| 'danger'` (default secondary), `size: 'sm' \| 'md' \| 'lg'`, `block`, `iconOnly`, `loading`, `disabled` |
 | Badge | `z-badge` | `status: 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'`, `dot` |
 | Field | `z-field` | `label`, `for`, `hint`, `error` |
-| Input | `input[zInput]`, `textarea[zInput]` | `size`, `mono`, `invalid`; search via `z-input-group` with `icon` |
+| Input | `input[zInput]`, `textarea[zInput]`; `z-input-group` (addition) | `size`, `mono`, `invalid`; search via `z-input-group` with `icon`; `touched` gates `invalid` (addition) |
 | Select | `z-select` | `size`; content is a native `<select>` |
-| Checkbox | `z-checkbox` | `[(checked)]`, `disabled`, `ariaLabel`; Forms |
-| Toggle | `z-toggle` | `[(checked)]`, `disabled`, `ariaLabel`, `ariaLabelledby`; Forms |
+| Checkbox | `z-checkbox` | `[(checked)]`, `disabled`, `ariaLabel`; Forms; `[(indeterminate)]`, `required`, `ariaDescribedby`, `invalid`, `touched` (additions) |
+| Toggle | `z-toggle` | `[(checked)]`, `disabled`, `ariaLabel`, `ariaLabelledby`; Forms; `ariaDescribedby`, `invalid`, `touched` (additions) |
 | Setting | `z-setting` | `title`, `key`, `description`, `titleId`; content is the control |
-| Slider | `z-slider` | `label`, `min`, `max`, `step`, `unit`, `ticks`, `hint`, `[(value)]`, `disabled`; Forms; `ariaLabel` (addition) |
+| Slider | `z-slider` | `label`, `min`, `max`, `step`, `unit`, `ticks`, `hint`, `[(value)]`, `disabled`; Forms; `ariaLabel`, `steppers`, `invalid`, `touched` (additions) |
 | SkipLink (addition) | `a[zSkipLink]` | none; the caller writes the text and the `href`, the target needs `tabindex="-1"` |
 | Tabs | `nav[zTabs]`, `a[zTab]` | `active` |
+| TabGroup (addition) | `z-tab-group`, `z-tab-panel` | `[(value)]`, `ariaLabel`, `ariaLabelledby`, `keepAlive` on the group; `value`, `label`, `disabled` on `z-tab-panel`, whose content is the view |
 | Segment | `z-segment` | `options: {value, label}[]`, `[(value)]`, `ariaLabel`; Forms; `disabled` (addition) |
 | Stepper | `z-stepper` | `steps: string[]`, `current` |
 | Panel | `z-panel` | `title`, `flush`, `busy`; slot `[zPanelActions]`, `z-pagination` is moved to the end; `headingLevel`, `titleMono` (additions) |
 | Metric | `z-metrics`, `z-metric` | `label`, `value`, `unit`, `sub`, `percent` (warning from 80, error from 95) |
-| ServerList | `z-rows`, `z-rows-head`, `a[zRow]`, `div[zRow]`, `z-row-main`, `[zRowNum]` | `columns` (grid columns) on `z-rows`; `title`, `meta`, `image` on `z-row-main`; `thumbText`, `thumb` and slot `[zRowThumb]` (additions) |
+| ServerList | `z-rows`, `z-rows-head`, `a[zRow]`, `div[zRow]`, `z-row-main`, `[zRowNum]` | `columns` (grid columns) on `z-rows`; `title`, `meta`, `image` on `z-row-main`; `thumbText`, `thumb` and slot `[zRowThumb]` (additions); slots `[zRowTitle]` and `[zRowMeta]` in place of `title` and `meta`, `a[zRowLink]` as the link of a `div[zRow]`, `[zRowAction]` for a control that stays clickable above it (additions) |
 | FileTable | `z-table-container`, `table[zTable]`, `[zNum]`, `[zTableName]`, `th[zSortHeader]` | none; `ariaLabel` on `z-table-container`, `[(sort)]` on `table[zTable]` and the sort header with `zSortHeader`, `sortStart`, `disabled` (additions) |
-| Pagination | `z-pagination` | `[(page)]`, `[(pageSize)]` (25), `total`, `itemLabel`; `pageSizeOptions`, `pageSizeLabel`, `rangeLabel`, `ariaLabelPrev`, `ariaLabelNext` (additions) |
+| Pagination | `z-pagination` | `[(page)]`, `[(pageSize)]` (25), `total`, `itemLabel`; `pageSizeOptions`, `pageSizeLabel`, `rangeLabel`, `ariaLabel`, `ariaLabelPrev`, `ariaLabelNext` (additions) |
 | Alert | `z-alert` | `status`, `title`, `icon`; content is the text; slot `[zAlertAction]` |
 | EmptyState | `z-empty-state` | `title`; content is the text; slot `[zEmptyAction]`; `headingLevel` (addition) |
 | Skeleton | `z-skeleton` | `width`, `thumb`, `tile` |
 | Sidebar | `z-sidebar`, `z-sidebar-group`, `[zSidebarItem]` | `ariaLabel`; `label`; `icon`, `active`, `count` |
-| AppHeader | `z-app-header`, `a[zHeaderLink]`, `[zBrand]` | `navLabel`; `active`; slot `[zHeaderEnd]`; `menuLabel` (addition); `[(open)]` (addition) |
+| AppHeader | `z-app-header`, `a[zHeaderLink]`, `[zBrand]` | `navLabel`; `active`; slot `[zHeaderEnd]`; `menuLabel` (addition); `[(open)]` (addition); `landmark` (addition) |
 | PageHeader | `z-page-header` | `title`, `sub`; content are the actions |
-| Footer | `z-footer`, `z-footer-col` | `heading`; slot `[zFooterBase]` |
-| Dialog | service `ZDialog`, layout `z-dialog` | `open(component, config)`, `confirm({title, body, confirmLabel, cancelLabel, danger, requireText})` returns `Observable<boolean>`; slot `[zDialogActions]`; `requireLabel` and `cancelLabel` as a required field of the config (additions) |
-| Menu | `z-menu`, `button[zMenuItem]`, `z-menu-separator` | `icon`, `danger`, `disabled`, `(triggered)`; trigger `[cdkMenuTriggerFor]` |
+| Footer | `z-footer`, `z-footer-col` | `heading`; slot `[zFooterBase]`; `landmark` on `z-footer` (addition) |
+| Dialog | service `ZDialog`, layout `z-dialog` | `open(component, config)`, `confirm({title, body, confirmLabel, cancelLabel, danger, requireText})` returns `Observable<boolean>`; `title` on `z-dialog`; slot `[zDialogActions]`; `requireLabel` and `cancelLabel` as a required field of the config (additions) |
+| Menu | `z-menu`, `button[zMenuItem]`, `z-menu-separator`; `a[zMenuItem]` (addition) | `icon`, `danger`, `disabled`, `(triggered)`; trigger `[cdkMenuTriggerFor]` |
 | Toast | service `ZToast`, `z-toast-outlet` | `show`, `success`, `error`, `dismiss`; options `status`, `icon`, `actionLabel`, `action`, `duration`; `closeLabel` on `z-toast-outlet` (addition); option `live` and `provideZenitToast({ maxVisible, overflow })` (additions) |
-| Tooltip | `[zTooltip]` | text as the value |
-| Console | `z-console` | `lines: {time, text, level}[]`, `disabled`, `placeholder`; `(command)`; `logLabel`, `inputLabel`, `endLabel` (additions) |
-| Hero | `z-hero` | `title`, `lead`, `note`; slots `[zHeroActions]`, `[zHeroAside]`; `size` (addition) |
+| Tooltip | `[zTooltip]` | `zTooltip`: the text as the value |
+| Console | `z-console` | `lines: {time, text, level}[]`, `disabled`, `placeholder`; `(command)`; `logLabel`, `inputLabel`, `endLabel`, `announce` (additions) |
+| Hero | `z-hero` | `title`, `lead`, `note`; slots `[zHeroActions]`, `[zHeroAside]`; `size`, `headingLevel: 1 \| 2 \| 3` (additions) |
 | GameTile | `z-game-grid`, `button[zGameTile]`; `a[zGameTile]` (addition) | `title`, `price`, `cover`, `selected`; `coverSrcset`, `coverSizes`, `coverLoading`, `(coverError)` (additions); the link has the same inputs and `(coverError)`, no `selected` |
-| PriceSummary | `z-price-summary` | `label`, `price`, `period`, `lines: {label, value}[]`, `note`; content is the button |
+| PriceSummary | `z-price-summary` | `label`, `price`, `period`, `lines: {label, value}[]`, `note`; content is the button; `total: {label, value} \| null`, `loading`, `error`, `retryLabel`, `(retry)`, `legalNote` (additions) |
 | SpecList | `z-spec-list` | `items: {term, value, note, mono}[]` |
 | Faq | `z-faq` | `question`, `open`; content is the answer; `headingLevel` (addition) |
+| OptionGroup (addition) | `z-option-group` | `legend`, `hint`, `options: ZOption[]`, `[(value)]`, `compact`, `disabled`, `required`, `invalid`, `touched`, `ariaDescribedby`; Forms |
+| Combobox (addition) | `z-combobox` | `options: ZComboOption[]`, `[(value)]`, `placeholder`, `emptyText`, `inputId`, `ariaLabel`, `ariaLabelledby`, `disabled`, `filterLocally`, `loading`, `allowCustom`, `minQueryLength`, `selectedLabel`, `(queryChange)`; Forms |
+| Wizard (addition) | `z-wizard`, `z-wizard-step`, `[zWizardActions]` | `title`, `summary`, `state: 'done' \| 'current' \| 'locked'`, `headingLevel: 2 \| 3 \| 4`, `editLabel`, `(edit)` on `z-wizard-step`; content is the fields of the step; slot `[zWizardActions]` |
+| Config (addition) | `z-config`, `[zConfigAside]` | none; content is the form column, slot `[zConfigAside]` the sticky right column |
+| StickyBar (addition) | `z-sticky-bar` | `price`, `summary`, `mobileOnly`, `announce`; content is the button |
+| IncludedList (addition) | `z-included-list` | `items: string[]` |
+| Disclosure (addition) | `z-disclosure` | `title`, `titleMono`, `summary`, `[(open)]`; content is the body |
+| InputAction (addition) | `z-input-action` | `label`, `ariaLabel`, `actionLabel`, `[(value)]`, `success`, `error`, `loading`, `disabled`, `(action)` with the trimmed value |
+| CostChart (addition) | `z-cost-chart` | `base`, `rate`, `cap`, `maxHours`, `caption` |
 | Theme | service `ZTheme`, `provideZenitTheme(config)` | `scheme()`, `resolvedScheme()`, `accent()`, `setScheme(id)`, `setAccent(id)`, `reset()`; config `schemes`, `accents`, `defaultScheme`, `defaultAccent`, `storageKey`, `target` |
 | Labels | `provideZenitLabels(partial)`, `Z_LABELS`, `Z_LABELS_DE`, `Z_LABELS_EN` | one key per built-in text; the inputs of the components still win |
 
@@ -267,7 +277,7 @@ providers: [provideZenitTheme({ defaultScheme: 'system' })];
 
 The order is binding, because `:root` and `[data-theme="light"]` weigh the same and the later rule wins. A scheme is a block of token overrides, so an own scheme is CSS plus its id in `schemes`. Components never learn about any of this.
 
-**These values are not part of the design system yet.** They were derived by the contrast rules in `docs/theming.md` and checked by `node tools/check-theme-contrast.mjs` (3 schemes × 8 accents, 1776 pairs), but they still need the design owner's approval before they move into `tokens.json`. Everything about schemes, accents, the service, SSR and the gate is in [`docs/theming.md`](../../docs/theming.md).
+**These values are not part of the design system yet.** They were derived by the contrast rules in `docs/theming.md` and checked by `node tools/check-theme-contrast.mjs` (3 schemes × 8 accents, 2064 pairs), but they still need the design owner's approval before they move into `tokens.json`. Everything about schemes, accents, the service, SSR and the gate is in [`docs/theming.md`](../../docs/theming.md).
 
 ## Server rendering
 

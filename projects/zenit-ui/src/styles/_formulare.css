@@ -95,3 +95,15 @@ z-slider { display: block; }
     height: var(--control-md); transform: translateY(-50%);
   }
 }
+
+/* Addition to the reference: Windows forced colors (high contrast). The
+   browser replaces every background with Canvas there, so the knob of the
+   toggle vanished and on and off looked the same, and the pressed segment
+   looked like the others. System colours only: forced colors replaces the
+   tokens anyway, and nothing here applies outside it. */
+@media (forced-colors: active) {
+  .z-toggle::after { forced-color-adjust: none; background: CanvasText; }
+  .z-toggle:checked { border-color: Highlight; }
+  .z-toggle:checked::after { background: Highlight; }
+  .z-segment button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

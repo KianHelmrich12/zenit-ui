@@ -1,0 +1,50 @@
+# Weekly dependency updates, grouped so that one pull request moves a whole
+# family (Angular, linting, testing) at once. Angular majors stay out of the
+# automatic updates: a major of @angular/* changes the peerDependencies of the
+# package and is a release decision (see docs/veroeffentlichen.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    labels: [abhaengigkeiten, kein-changelog]
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    ignore:
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'ng-packagr'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', 'ng-packagr', 'angular-eslint']
+      lint-format:
+        patterns: ['eslint', '@eslint/*', 'typescript-eslint', 'stylelint*', 'prettier']
+      test:
+        patterns: ['vitest', '@vitest/*', 'jsdom', '@playwright/test', '@axe-core/*']
+      fonts-icons:
+        patterns: ['@fontsource/*', 'material-icons']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/Berlin
+    labels: [abhaengigkeiten, kein-changelog]
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

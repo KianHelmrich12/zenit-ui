@@ -247,8 +247,13 @@ A list of invoices, where the amount and the date are the mono columns:
   other sortable one, which is the WAI-ARIA pattern for a sortable table. Only one column carries a
   direction, because the state lives on the table. A `disabled` column carries no `aria-sort` at all,
   so it reads as the plain header it is.
-- The arrow is a decorative `z-icon`; the direction is announced through `aria-sort`, not through the
-  icon.
+- The focus stays on the button, and screen readers do not announce a changed `aria-sort` on the
+  cell around it. Every click therefore also announces the new state politely through the CDK
+  `LiveAnnouncer`, with the header text in front: "Name, aufsteigend sortiert", "Name, absteigend
+  sortiert" or "Name, nicht sortiert". The words come from the label keys `sortAscending`,
+  `sortDescending` and `sortNone` (see [labels](../labels.md)). A `disabled` column announces nothing.
+- The arrow is a decorative `z-icon`; the direction reaches assistive technology through `aria-sort`
+  and the announcement, not through the icon.
 - Icons in the name cell are decorative and `aria-hidden`; the file name next to them carries the
   meaning.
 

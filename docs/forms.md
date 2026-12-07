@@ -16,6 +16,7 @@ supports all three:
 | `z-slider`                          | `number`  | the component                                |
 | `z-segment`                         | `string`  | the component                                |
 | `z-combobox`                        | `string`  | the component                                |
+| `z-option-group`                    | `T`       | the component                                |
 | `input[zInput]`, `textarea[zInput]` | `string`  | the native element, next to `zInput`         |
 | `z-select`                          | `string`  | the native `<select>` inside, not `z-select` |
 
@@ -124,6 +125,7 @@ What `[formField]` does with each control:
 | `z-toggle`               | value, `disabled`, `invalid`, `touched`                                                                                        | value on change, touched on blur       |
 | `z-slider`               | value, `disabled`, `min`, `max`, `invalid`, `touched`                                                                          | value while dragging, touched on blur  |
 | `z-segment`              | value, `disabled`                                                                                                              | value on click, touched on button blur |
+| `z-option-group`         | value, `disabled`, `required`, `invalid`, `touched`                                                                            | value on change, touched on radio blur |
 | `input[zInput]`/textarea | value and the native `disabled`, `required`, `readonly`, `name`, `minLength`, `maxLength`; `invalid` and `touched` on `zInput` | value on input, touched on blur        |
 | `<select>` in `z-select` | value and the native `disabled`, `required`, `name`                                                                            | value on input, touched on blur        |
 
@@ -137,8 +139,8 @@ Rules that follow from how Angular wires the directive:
   is corrected to the value the track really shows, and that correction is written into the field.
   A `min()` or `max()` violation can therefore not be reached through the slider.
 - **`aria-invalid` waits for `touched`.** A required empty field is invalid from the start. `zInput`,
-  `z-checkbox`, `z-toggle` and `z-slider` write `aria-invalid="true"`, and `zInput` the `danger`
-  border with it, only once the field is invalid and touched. `submit()` touches every field.
+  `z-checkbox`, `z-toggle`, `z-slider` and `z-option-group` write `aria-invalid="true"`, and `zInput`
+  and `z-option-group` the `danger` border with it, only once the field is invalid and touched. `submit()` touches every field.
 - **`reset()`** on a field or the form writes the value back into the control and clears touched
   and dirty, so error sentence and `aria-invalid` go away.
 - The custom controls bind through their `ControlValueAccessor`, which Signal Forms prefers when a
@@ -162,9 +164,10 @@ bindings are allowed next to `[formField]`:
 ></select>
 ```
 
-`z-checkbox` and `z-toggle` bring their own label and do not sit in a `z-field`. Their sentence is a
-`span.z-field__error` with an `id`, referenced through `ariaDescribedby`. There is no error colour
-for checkbox, toggle and slider; the reference has none.
+`z-checkbox`, `z-toggle` and `z-option-group` bring their own label or legend and do not sit in a
+`z-field`. Their sentence is a `span.z-field__error` with an `id`, referenced through
+`ariaDescribedby`; `z-option-group` adds it to every radio. There is no error colour for checkbox,
+toggle and slider; the reference has none.
 
 ## Signal `model()`
 

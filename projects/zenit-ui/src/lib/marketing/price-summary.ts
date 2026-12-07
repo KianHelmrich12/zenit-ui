@@ -1,4 +1,13 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { ZButton } from '../button';
 import { ZAlert, ZAlertAction } from '../feedback';
 import { injectZLabels } from '../labels';
@@ -58,7 +67,12 @@ export interface ZPriceTotal {
  * every item to its amount. The price is a polite live region, so a changed
  * amount is announced instead of only redrawn; while {@link loading} holds it
  * also carries `aria-busy` and the caller keeps the last confirmed number
- * there, so nothing unconfirmed is ever read out.
+ * there, so nothing unconfirmed is ever read out. The alert is no live region,
+ * and the price does not change on a failure, so a new {@link error} text is
+ * announced assertively through the CDK `LiveAnnouncer`, with the status word
+ * in front, "Fehler: Preis konnte nicht berechnet werden". An error that is
+ * already set on the first render is not announced, nor is an unchanged text
+ * or an error that is cleared.
  *
  * Never show it empty: on load the cheapest game is preselected. All values
  * come from the price service and are never hard-coded.
@@ -223,4 +237,21 @@ export class ZPriceSummary {
   readonly retry = output<void>();
 
   protected readonly etiketten = injectZLabels();
+
+  private readonly ansager = inject(LiveAnnouncer);
+
+  constructor() {
+    // The alert is static content and the price keeps its last confirmed
+    // amount, so without this a failed calculation would pass unheard. The
+    // first run only remembers the text: a page that loads with an error
+    // does not interrupt the reader.
+    let vorher: string | undefined;
+    effect(() => {
+      const fehler = this.error();
+      if (vorher !== undefined && fehler && fehler !== vorher) {
+        void this.ansager.announce(`${this.etiketten.statusDanger}: ${fehler}`, 'assertive');
+      }
+      vorher = fehler;
+    });
+  }
 }

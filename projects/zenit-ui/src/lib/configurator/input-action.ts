@@ -6,6 +6,7 @@ import {
   model,
   output,
 } from '@angular/core';
+import { komponiert } from '../a11y/ime';
 import { ZButton } from '../button';
 
 let zaehler = 0;
@@ -160,6 +161,11 @@ export class ZInputAction {
   protected readonly feldId = `z-input-action-${++zaehler}`;
 
   protected loesAus(ereignis: Event): void {
+    // The Enter that commits an IME composition belongs to the input method:
+    // the half-typed text is not the value yet.
+    if (komponiert(ereignis)) {
+      return;
+    }
     ereignis.preventDefault();
     const wert = this.value().trim();
     if (!wert || this.loading() || this.disabled()) {

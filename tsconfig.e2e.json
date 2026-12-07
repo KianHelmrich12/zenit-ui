@@ -1,0 +1,13 @@
+/* Type-checks the Playwright specs and configs, which Playwright itself only transpiles. Part of npm run lint. */
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": []
+  },
+  "include": ["e2e/**/*.ts", "playwright*.ts"]
+}

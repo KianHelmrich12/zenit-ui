@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Z_LABELS, Z_LABELS_EN } from '../labels';
 import { ZStepper } from './stepper';
 
 @Component({
@@ -32,7 +33,39 @@ describe('ZStepper', () => {
     expect(
       schritte(fixture).map((li) => li.querySelector('.z-step__num')?.textContent?.trim()),
     ).toEqual(['1', '2', '3']);
-    expect(schritte(fixture)[1].textContent?.trim()).toBe('2Tarif');
+    expect(schritte(fixture)[1].textContent?.replace(/\s+/g, ' ').trim()).toBe('2Tarif offen');
+  });
+
+  it('says the state of every step as a word, hidden from the eye', () => {
+    const fixture = TestBed.createComponent(StepperHost);
+    fixture.componentInstance.aktuell.set(1);
+    fixture.detectChanges();
+
+    const woerter = schritte(fixture).map((li) => li.querySelector('.z-visually-hidden'));
+    expect(woerter.map((wort) => wort?.textContent?.trim())).toEqual([
+      'erledigt',
+      'aktuell',
+      'offen',
+    ]);
+
+    fixture.componentInstance.aktuell.set(3);
+    fixture.detectChanges();
+
+    expect(
+      schritte(fixture).map((li) => li.querySelector('.z-visually-hidden')?.textContent?.trim()),
+    ).toEqual(['erledigt', 'erledigt', 'erledigt']);
+  });
+
+  it('takes the status words from the label registry', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: Z_LABELS, useValue: Z_LABELS_EN }],
+    });
+    const fixture = TestBed.createComponent(StepperHost);
+    fixture.detectChanges();
+
+    expect(
+      schritte(fixture).map((li) => li.querySelector('.z-visually-hidden')?.textContent?.trim()),
+    ).toEqual(['current', 'upcoming', 'upcoming']);
   });
 
   it('marks the step at current with aria-current="step"', () => {

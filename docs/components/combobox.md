@@ -286,6 +286,9 @@ An error belongs on the surrounding `z-field`.
 - **The focus never leaves the input.** Arrow keys, Home and End move the active entry, Enter takes
   it, Escape closes without clearing the field, Tab and Shift+Tab close and move on. A click on an
   entry keeps the focus because the component cancels the `mousedown`.
+- While an input method (IME) is composing, for Japanese or Chinese for example, Enter commits the
+  composition and the arrows pick a candidate; the combobox neither takes an entry, moves the active
+  row nor closes on Escape then.
 - Leaving the field with text that matches nothing puts the chosen label back, so the field never
   shows a value that is not the value.
 - The component has no visible label of its own. Give it `inputId` inside a `z-field`, or

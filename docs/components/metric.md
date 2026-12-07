@@ -91,10 +91,20 @@ loading, the panel around it sets `busy` and shows skeleton lines.
 
 - The bar is a `role="meter"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` set
   to the clamped percentage and `aria-label` taken from `label`.
+- `aria-valuetext` gives the screen reader the whole statement, not only the number: the percentage
+  in the format of the `metricPercent` label (German by default: comma, at most one decimal, non-breaking space before `%`), then `value`
+  and `unit` unless they only repeat the percentage, then the status word `Warnung` from 80 percent
+  or `kritisch` from 95 percent. Percentage format and status words come from the label keys
+  `metricPercent`, `metricWarning` and `metricCritical` (see [Labels](../labels.md)); with
+  `Z_LABELS_EN` the bar reads "89.4 %, …, Warning" or "…, critical". `label="Speicher" value="21,4" unit="/ 24 GB" [percent]="89"` reads
+  "Speicher, 89 %, 21,4 / 24 GB, Warnung"; `label="CPU" value="0,2" unit="%" [percent]="0.2"` reads
+  "CPU, 0,2 %".
 - Colour never carries the meaning alone: from 80 percent the value belongs in `sub` as a sentence,
   so it is readable without seeing the bar.
 - The unit sits in a `<small>` preceded by a non-breaking space, so value and unit are not separated
   at a line break.
+- Forced colors (Windows high contrast): the fill is drawn in `CanvasText` and the track gets a 1px
+  outline, so the bar does not read as empty.
 
 ## Responsive
 

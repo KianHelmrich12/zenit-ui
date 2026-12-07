@@ -99,6 +99,8 @@ being disabled.
 - Every tab is a real link, so it brings its own keyboard support: Tab moves to it, Enter follows
   it. The directive adds no keyboard handling.
 - Do not add a roving tab index. These are links in a navigation, not an ARIA tab list.
+- Forced colors (Windows high contrast): the box-shadow underline is dropped there, so the active
+  tab gets a 2px bottom border in `Highlight` instead. The same holds for `z-tab-group`.
 
 ## Responsive
 

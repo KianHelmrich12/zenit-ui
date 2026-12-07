@@ -333,6 +333,7 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                       <z-toggle
                         [formField]="eigenschaften.feuer"
                         ariaLabelledby="muster-firetick"
+                        ariaDescribedby="muster-firetick-description"
                       />
                     </z-setting>
                     <z-setting
@@ -341,7 +342,11 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                       description="Greift sofort."
                       titleId="muster-keep"
                     >
-                      <z-toggle [formField]="eigenschaften.inventar" ariaLabelledby="muster-keep" />
+                      <z-toggle
+                        [formField]="eigenschaften.inventar"
+                        ariaLabelledby="muster-keep"
+                        ariaDescribedby="muster-keep-description"
+                      />
                     </z-setting>
                   </z-panel>
                 }
@@ -363,7 +368,11 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                       description="Spieler können sich gegenseitig angreifen."
                       titleId="muster-pvp"
                     >
-                      <z-toggle [formField]="eigenschaften.pvp" ariaLabelledby="muster-pvp" />
+                      <z-toggle
+                        [formField]="eigenschaften.pvp"
+                        ariaLabelledby="muster-pvp"
+                        ariaDescribedby="muster-pvp-description"
+                      />
                     </z-setting>
                     <z-setting
                       title="Schwierigkeit"
@@ -374,6 +383,7 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                       <z-select size="sm">
                         <select
                           aria-labelledby="muster-difficulty"
+                          aria-describedby="muster-difficulty-description"
                           [formField]="eigenschaften.schwierigkeit"
                         >
                           @for (stufe of schwierigkeiten; track stufe) {
@@ -397,6 +407,7 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                         class="demo-narrow"
                         type="number"
                         aria-labelledby="muster-maxplayers"
+                        aria-describedby="muster-maxplayers-description"
                         [formField]="eigenschaften.maxSpieler"
                       />
                     </z-setting>
@@ -409,6 +420,7 @@ const STATUS: Record<string, { wort: string; badge: ZBadgeStatus }> = {
                       <z-toggle
                         [formField]="eigenschaften.whitelist"
                         ariaLabelledby="muster-whitelist"
+                        ariaDescribedby="muster-whitelist-description"
                       />
                     </z-setting>
                   </z-panel>

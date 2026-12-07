@@ -25,8 +25,18 @@ export default defineConfig({
   // der erst im zweiten Versuch besteht, steht im Bericht als "flaky" und bleibt sichtbar.
   retries: process.env['CI'] ? 1 : 0,
   expect: { timeout: 15_000 },
-  reporter: [['list']],
+  // A test.only committed by mistake would shrink the CI run to one green test.
+  forbidOnly: !!process.env['CI'],
+  // In CI an HTML report and a trace of every failed test. This suite runs after
+  // `npm run e2e` in the Windows job, so report and results get folders of their own;
+  // otherwise this run would clear the failure output of the demo suite before the
+  // artifact upload.
+  reporter: process.env['CI']
+    ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/beispiel' }]]
+    : [['list']],
+  outputDir: 'test-results/beispiel',
   use: {
+    trace: process.env['CI'] ? 'retain-on-failure' : 'off',
     ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
     // Native date and time fields render in the browser language: on an en-US runner

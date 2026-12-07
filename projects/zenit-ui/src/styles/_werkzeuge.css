@@ -72,9 +72,10 @@
 .z-summary__line dd { margin: 0; color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .z-summary__note { font-size: 12px; line-height: 16px; color: var(--text-subtle); }
 
-/* Console */
+/* Console. The log is positioned so the visually hidden level word of a
+   warn or error line stays inside its scroll box. */
 .z-console { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); overflow: hidden; }
-.z-console__log { max-height: 240px; margin: 0; padding: var(--space-3) var(--space-4); overflow: auto; font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.z-console__log { position: relative; max-height: 240px; margin: 0; padding: var(--space-3) var(--space-4); overflow: auto; font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .z-log__time { color: var(--text-subtle); }
 .z-log--warn { color: var(--warning); }
 .z-log--error { color: var(--danger); }

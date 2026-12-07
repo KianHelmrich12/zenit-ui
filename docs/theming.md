@@ -469,6 +469,7 @@ contrast, with `rgba()` fills composited over the surface they are stated on.
 | `text-muted` on every status `-subtle` over `bg` and `surface` (alert body, and the control border inside an alert) | ≥ 4.5:1 |
 | `accent-text` on every status `-subtle` over `bg` and `surface` (link in an alert) | ≥ 4.5:1 |
 | `focus` against all four surfaces and against `accent`           | ≥ 3:1    |
+| `chart-1` to `chart-4` on `bg`, `surface` and `surface-raised` (series lines and bars, graphical objects; their labels take text colours) | ≥ 3:1 |
 | `danger` apart from `accent-text`                                | ≥ 1.25:1 **or** ≥ 30° hue |
 
 `focus` is not measured against `accent-hover`. On the light ground it cannot
@@ -497,7 +498,7 @@ every failure and then exits with 1 if there was at least one.
 It also fails when a scheme leaves a colour token undefined or an accent leaves
 one of its five undefined, so a new scheme cannot be half finished. Schemes and
 accents are discovered from the stylesheets, so adding one automatically adds
-it to the gate. Today: 3 schemes × 8 accents, 1776 pairs.
+it to the gate. Today: 3 schemes × 8 accents, 2064 pairs.
 
 The parser knows flat rules only. A block at-rule (`@media`, `@supports`,
 `@layer`, `@container`) in one of the files stops the run with exit code 2
@@ -559,6 +560,19 @@ default accent `rot`.
 In `light` the `-subtle` fills are opaque light tints, not the status colour at
 10 % opacity: on a light ground a translucent tint darkens the badge and eats
 exactly the contrast the word inside it needs.
+
+### Chart series
+
+| Token       | dark (reference) | light     | contrast  | measured, tightest of `bg`/`surface`/`surface-raised` |
+| ----------- | ---------------- | --------- | --------- | ----------------------------------------------------- |
+| `--chart-1` | `#3987e5`        | `#337cd6` | `#3987e5` | 5.00 / 3.50 / 4.90 (≥ 3)                              |
+| `--chart-2` | `#d95926`        | `#d05424` | `#d95926` | 4.69 / 3.52 / 4.60 (≥ 3)                              |
+| `--chart-3` | `#199e70`        | `#178f65` | `#199e70` | 5.34 / 3.40 / 5.24 (≥ 3)                              |
+| `--chart-4` | `#c98500`        | `#aa7200` | `#c98500` | 5.93 / 3.42 / 5.81 (≥ 3)                              |
+
+`light` keeps order and hue and only darkens: the dark values fall to 2.56:1
+(`chart-4`) and 2.84:1 (`chart-3`) on its `surface-raised`. `contrast` inherits
+the dark values, which clear 3:1 on its black ramp with room to spare.
 
 ### Accents
 

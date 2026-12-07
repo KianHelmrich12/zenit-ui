@@ -1,0 +1,23 @@
+name: Feature
+description: A new building block, input or state.
+labels: [feature]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What does the page need?
+      description: The concrete page and situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Selector, inputs, outputs, slots. Mark what is new public API.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Design system
+      options:
+        - label: The proposal uses only existing tokens, or names the new token it needs.
+        - label: It follows the rules in CLAUDE.md (no gradients, no all-caps labels, red only for actions).

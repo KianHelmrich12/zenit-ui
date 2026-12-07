@@ -21,21 +21,21 @@ import { ZPriceLine, ZPriceSummary, ZPriceTotal } from 'zenit-ui';
 
 Selector: `z-price-summary`
 
-| Input    | Type           | Default | Description                                                                                                         |
-| -------- | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
-| `label`  | `string`       | `''`    | Game and period, for example "Valheim, monatlich". Also the accessible name of the landmark. Empty leaves both out. |
-| `price`  | `string`       | `''`    | The price, already formatted by the caller: comma as the decimal mark, non-breaking space before the currency.      |
-| `period` | `string`       | `''`    | Period shown after the price, for example "/ Monat". Rendered in a `<small>`.                                       |
-| `lines`  | `ZPriceLine[]` | `[]`    | The line items in display order. Not tracked by `label`, so duplicate labels are allowed.                           |
-| `note`   | `string`       | `''`    | One sentence on how billing works, shown under the button. Empty leaves it out.                                     |
-| `total`  | `ZPriceTotal \| null` | `null` | The sum under the items, set off by a line in `border-control`. Leave it out where there is only one amount.    |
-| `loading` | `boolean`     | `false` | The last number stays and turns `text-muted`, with a spinner beside it. Never a dash. Boolean attribute.            |
-| `error`  | `string`       | `''`    | Why the price could not be computed. Shows a `danger` alert with the retry button.                                  |
-| `retryLabel` | `string`   | `''`    | Caption of that button. Empty falls back to the `summaryRetry` label.                                               |
-| `legalNote` | `string`    | `''`    | The tax note, as the last line of the summary.                                                                      |
+| Input        | Type                  | Default | Description                                                                                                         |
+| ------------ | --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `label`      | `string`              | `''`    | Game and period, for example "Valheim, monatlich". Also the accessible name of the landmark. Empty leaves both out. |
+| `price`      | `string`              | `''`    | The price, already formatted by the caller: comma as the decimal mark, non-breaking space before the currency.      |
+| `period`     | `string`              | `''`    | Period shown after the price, for example "/ Monat". Rendered in a `<small>`.                                       |
+| `lines`      | `ZPriceLine[]`        | `[]`    | The line items in display order. Not tracked by `label`, so duplicate labels are allowed.                           |
+| `note`       | `string`              | `''`    | One sentence on how billing works, shown under the button. Empty leaves it out.                                     |
+| `total`      | `ZPriceTotal \| null` | `null`  | The sum under the items, set off by a line in `border-control`. Leave it out where there is only one amount.        |
+| `loading`    | `boolean`             | `false` | The last number stays and turns `text-muted`, with a spinner beside it. Never a dash. Boolean attribute.            |
+| `error`      | `string`              | `''`    | Why the price could not be computed. Shows a `danger` alert with the retry button.                                  |
+| `retryLabel` | `string`              | `''`    | Caption of that button. Empty falls back to the `summaryRetry` label.                                               |
+| `legalNote`  | `string`              | `''`    | The tax note, as the last line of the summary.                                                                      |
 
-| Output  | Payload | Fires when                          |
-| ------- | ------- | ----------------------------------- |
+| Output  | Payload | Fires when                               |
+| ------- | ------- | ---------------------------------------- |
 | `retry` | `void`  | the retry button in the alert is pressed |
 
 No outputs. Content projection: the default slot is the button, which sits between the line items
@@ -118,13 +118,13 @@ Bound to the live values of the calculator:
 
 ## States
 
-| State        | How it looks                                                                  | How to trigger it            |
-| ------------ | ----------------------------------------------------------------------------- | ---------------------------- |
-| Rest         | label, price, items, button, notes                                            | default                      |
-| Loading      | the last number in `text-muted` with a `z-spinner`, `aria-busy` on the price  | `loading`                    |
-| Error        | a `danger` alert above the button, with a secondary sm retry button           | `error`                      |
-| Incomplete   | the caller's button disabled, `note` says what is missing                     | the caller                   |
-| With discount | the deduction in `success` on its own line, `z-summary__total` under it       | `discount` on a line, `total` |
+| State         | How it looks                                                                 | How to trigger it             |
+| ------------- | ---------------------------------------------------------------------------- | ----------------------------- |
+| Rest          | label, price, items, button, notes                                           | default                       |
+| Loading       | the last number in `text-muted` with a `z-spinner`, `aria-busy` on the price | `loading`                     |
+| Error         | a `danger` alert above the button, with a secondary sm retry button          | `error`                       |
+| Incomplete    | the caller's button disabled, `note` says what is missing                    | the caller                    |
+| With discount | the deduction in `success` on its own line, `z-summary__total` under it      | `discount` on a line, `total` |
 
 There is never a dash in place of a price: while it loads, the last number stays. What changes is
 the number, and only the number, because the system allows no counting animation. The summary is
@@ -159,6 +159,10 @@ never shown empty.
   the markup, so a changed amount is announced instead of only redrawn. While it is recomputed it
   also carries `aria-busy="true"`, and the caller keeps the last confirmed number there, so nothing
   unconfirmed is ever read out.
+- The alert is no live region and the price keeps its last amount on a failure, so a new `error`
+  text is announced assertively through the CDK `LiveAnnouncer`, with the status word in front
+  ("Fehler: …"). An error already set on the first render, an unchanged text and a cleared error
+  are not announced.
 
 ## Responsive
 
@@ -168,17 +172,17 @@ bottom edge. Both are the caller's layout; the component itself is a plain block
 
 ## Rendered classes and tokens
 
-| Class              | Applies when         |
-| ------------------ | -------------------- |
-| `z-summary`        | on the `<aside>`     |
-| `z-summary__label` | `label` is not empty |
-| `z-summary__price` | always               |
-| `z-summary__lines` | on the `<dl>`        |
-| `z-summary__line`  | on each item         |
-| `z-summary__note`  | `note` and `legalNote` |
-| `z-summary__price--pending` | `loading` |
-| `z-summary__discount` | a line with `discount` |
-| `z-summary__total` | `total` is set        |
+| Class                       | Applies when           |
+| --------------------------- | ---------------------- |
+| `z-summary`                 | on the `<aside>`       |
+| `z-summary__label`          | `label` is not empty   |
+| `z-summary__price`          | always                 |
+| `z-summary__lines`          | on the `<dl>`          |
+| `z-summary__line`           | on each item           |
+| `z-summary__note`           | `note` and `legalNote` |
+| `z-summary__price--pending` | `loading`              |
+| `z-summary__discount`       | a line with `discount` |
+| `z-summary__total`          | `total` is set         |
 
 Tokens: `--space-2` to `--space-5` for padding and gaps, `--border` for the 1px frame and the item
 lines, `--radius-md`, `--surface`, `--text-muted` for the label and the item names, `--text` with

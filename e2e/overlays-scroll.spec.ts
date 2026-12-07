@@ -59,7 +59,10 @@ async function zurRuhe(page: Page): Promise<void> {
     () =>
       new Promise<void>((fertig) => {
         let offen = 3;
-        const schritt = (): void => (offen-- ? requestAnimationFrame(schritt) : fertig());
+        const schritt = (): void => {
+          if (offen--) requestAnimationFrame(schritt);
+          else fertig();
+        };
         requestAnimationFrame(schritt);
       }),
   );

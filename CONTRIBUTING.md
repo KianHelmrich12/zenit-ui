@@ -6,34 +6,44 @@ The workspace holds three projects: the library `zenit-ui` (with the `ng add` sc
 
 ```bash
 npm ci                 # install exactly what package-lock.json pins
-npm run check          # everything below except the Playwright runs
-npm run lint           # ESLint over library, demo and example app
+npm run check          # the local gate, the steps are listed below the block
+npm run lint           # ESLint over library, demo and example app, then tsc -p tsconfig.e2e.json type-checks e2e/ and the Playwright configs
 npm run lint:css       # Stylelint over projects/**/*.css
 npm run format         # Prettier over projects/**/*.{ts,css,html}
 npm run format:check   # the same as a check, part of npm run check
 npm run build:lib      # library into dist/zenit-ui plus the compiled schematics
 npm run check:order    # source scan: no load-time reference to a class declared further down, no import cycles
+npm run check:readme   # the Component API table of the package README and the API tables of docs/components against every public selector, input and output, the option tables of docs/ng-add.md and docs/migrate-material.md against the schematics' schema.json, and the key table of docs/labels.md against ZLabels and Z_LABELS_EN
 npm run check:bundle   # the built bundle loads in plain Node with the JIT compiler, run after build:lib
+npm run check:pack     # packs dist/zenit-ui into a temporary folder and checks the tarball (tools/check-pack.mjs), run after build:lib
 npm run check:ssr      # both applications prerender in plain Node, run after build:lib
 npm run check:ssr beispiel-app # only that one
+npm run report:bundle  # docs/bundle-report.md: real production builds against the package, run after build:lib
 ng build ui-demo       # build the demo application
 npm run build:beispiel # library, snippets and the example application
 ng test zenit-ui       # unit tests of the library
 npm run test:beispiel:jit # example app specs against the unlinked package, as an installed consumer runs them
-npm run test:schematics # the ng add schematic against generated fixtures
+npm run test:schematics # the ng-add and migrate-material schematics against generated fixtures
 npm run check:themes   # contrast gate over every scheme and accent
 npm run check:snippets # the example app still shows its own sources
 npm run e2e            # Playwright with axe over the demo pages
 npm run e2e:beispiel   # the same checks over the example application
+npm run e2e:verhalten  # npm run e2e without the screenshot comparisons, for Linux and macOS
+npm run e2e:beispiel:verhalten # npm run e2e:beispiel without the screenshot comparisons
 npm run e2e:update     # accept new reference screenshots
-npm run docs:api       # TypeDoc reference into docs/api (git-ignored)
+npm run docs:api       # TypeDoc reference into docs/api (git-ignored), fails on any warning
+npm run test:ci        # library tests with JUnit, coverage and its thresholds, as CI runs them
+npm run check:docs     # selectors, inputs and imports in docs/ and the package README exist in the library
+npm run check:links    # relative links in every tracked *.md resolve, docs/components/README.md lists every guide
+npm run check:changelog # a change to the package has a CHANGELOG entry (against origin/main)
+npm run test:tools     # unit tests of the scripts in tools/, plus tools/motion.spec.mjs (motion rules)
 ng serve ui-demo       # demo app at http://localhost:4200/
 npm run start:beispiel # example app, library build included
 ```
 
-`npm run check` runs `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:order`, `build:lib`, `check:llms`, `check:bundle`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics` and `format:check`. It has to be green before anything is handed over, and so do the two Playwright runs. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
+`npm run check` runs `check:agents`, `lint`, `lint:css`, `check:themes`, `check:snippets`, `check:docs`, `check:links`, `check:order`, `check:readme`, `build:lib`, `check:llms`, `check:bundle`, `check:pack`, both application builds, `check:ssr`, the unit tests of `zenit-ui` and of `beispiel-app`, `test:beispiel:jit`, `test:schematics`, `test:tools` and `format:check`, in this order. `tools/contributing.spec.mjs` (part of `test:tools`) compares this list with `scripts.check` in `package.json`. It has to be green before anything is handed over, and so do the two Playwright runs. `check:changelog` and `docs:api` are not part of it; CI runs them. Node 24 is what CI uses; newer odd-numbered releases print engine warnings but work.
 
-CI runs on `windows-latest`. The reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
+CI (`.github/workflows/ci.yml`) runs the same steps in parallel jobs. On `ubuntu-latest`: "Lint and repo checks" (everything that needs no build, including `format:check` and `test:tools`), "Changelog entry" (pull requests only, see below), "Build library" (`build:lib`, `check:llms`, `check:bundle` and the tarball check `tools/check-pack.mjs`), then on its build "Unit tests" (the `ci` configuration with JUnit and coverage, `test:beispiel:jit`, `test:schematics`) and "Apps and server rendering" (both application builds, `check:ssr`, `docs:api`). Only "Playwright (Windows)" runs on `windows-latest`, with `npm run e2e` and `npm run e2e:beispiel`: the reference screenshots in `e2e/screenshots` were recorded on Windows and their path carries no platform, while the comparison runs with zero tolerance, so a Linux runner would fail every screenshot test. "Playwright behaviour (Linux)" runs the same suites on `ubuntu-latest` with `npm run e2e:verhalten` and `npm run e2e:beispiel:verhalten`, which pass `--ignore-snapshots`: every `toHaveScreenshot` is skipped (and `toMatchSnapshot` and `toMatchAriaSnapshot`, which the suites do not use; an aria snapshot would only be checked on Windows), while axe, the 360px overflow checks, keyboard, overlay and accessibility tree tests run, without waiting for the Windows job. On Linux or macOS, run these two scripts instead of `npm run e2e` and `npm run e2e:beispiel`. With `CI` set, the three Playwright configs (`playwright.config.ts`, `playwright.interaktion.config.ts`, `playwright.beispiel.config.ts`) stop on a committed `test.only` (`forbidOnly`), write an HTML report to `playwright-report/demo`, `playwright-report/interaktion` and `playwright-report/beispiel` and keep a trace of every failed test; the job uploads `playwright-report/` and `test-results/` when it fails. Local runs keep the list reporter without traces. `tools/workflows.spec.mjs` in `test:tools` fails when a config loses `forbidOnly`, the report or the trace, or when the Linux job stops passing `--ignore-snapshots` or drops out of "CI ok". Re-record with `npm run e2e:update` on Windows, and look at the new images before committing them.
 
 ## Rules
 
@@ -68,7 +78,11 @@ catches — inside a signal computation, an effect, a control binding — is onl
 printed as `ERROR <Something>Error: …`, the route still counts as prerendered
 and the build reports success. `tools/check-ssr.mjs` scans for `ERROR`,
 `ReferenceError` and `is not defined` and fails on any of them. Do not
-"fix" a finding by making it quieter.
+"fix" a finding by making it quieter. Before building, it
+exits with code 2 on an application name without an `ssr` configuration in
+`angular.json` and, for `beispiel-app`, on a missing `dist/zenit-ui` (run
+`npm run build:lib` first); a failed build that never reached prerendering is
+reported as such instead of as a browser global.
 
 **What it covers.** One render per route with no user interaction: construction,
 the first change detection run and teardown of every component the prerendered
@@ -135,7 +149,7 @@ other two, so it stays as it is.
 3. Put the styles into the matching partial `projects/zenit-ui/src/styles/_<paket>.css`, taken verbatim from the section in `spec/components/bundle.css`. New partials are imported from `zenit-ui.css`.
 4. Add a section to the demo page `projects/ui-demo/src/app/pages/<paket>/` showing the block in every state from `spec/guidelines/15-zustaende.md`: idle, hover, focus, active, disabled, loading, error, empty, success.
 5. Write the unit test next to the source as `<name>.spec.ts` if the block holds state, a value or a calculation. The e2e suite picks up the new demo section automatically; run `npm run e2e:update` once to record its screenshots.
-6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs.
+6. Add the row to the API table in `projects/zenit-ui/README.md`, a guide under `docs/components/` and an entry to `CHANGELOG.md`. `node tools/check-docs-examples.mjs` checks every example in those guides against the real selectors and inputs, and `npm run check:readme` fails until the row and the guide's "## API" section name the new selectors and every input, model and output.
 
 ## Review checklist
 
@@ -156,16 +170,24 @@ Taken from the acceptance points in `spec/guidelines/00-auftrag.md` and `docs/pa
 - No browser global read while a component is constructed, on its first change detection run or in its teardown; `npm run check:ssr` renders both applications in plain Node.
 - `npm run check` green, `npm run e2e` and `npm run e2e:beispiel` green, `npm run docs:api` without warnings, `node tools/check-docs-examples.mjs` without mismatches.
 
+## Pull requests
+
+- Every pull request that changes what the package ships (`projects/zenit-ui/` without specs) needs an entry under `## [Unreleased]` in `CHANGELOG.md`; the CI job "Changelog entry" (`tools/check-changelog.mjs`) fails without one. A pull request a consumer does not notice gets the label `kein-changelog`.
+- The only required check is "CI ok". It is green when every job of `ci.yml` succeeded or was skipped on purpose.
+- Library coverage may not fall below the thresholds of the `ci` configuration in `angular.json` (statements 95 %, branches 93 %, functions 92 %, lines 95 %). The job summary lists coverage per folder.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) as in the history: `feat(faq): …`, `fix(game-tile): …`, `docs: …`, `ci: …`, `chore(deps): …`.
+
 ## Release
 
 The library is published on npmjs.org as `@zenit-hosting/zenit-ui`, and a release is a merge to `main`:
 
 1. Write the notes under `## [Unreleased]` in `CHANGELOG.md`, as with every change.
-2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops.
-3. Run `npm run e2e` and `npm run e2e:beispiel` locally on Windows. The screenshot baselines exist for Windows only: `publish.yml` runs on Linux and skips them, `.github/workflows/ci.yml` runs them on a Windows runner.
+2. `npm run release:vorbereiten -- patch` (or `minor`, `major`, an explicit version such as `0.3.0-rc.1`). It raises the version in `projects/zenit-ui/package.json` and turns `[Unreleased]` into `## [<version>] - <date>`; with an empty `[Unreleased]` it stops. The release pull request needs no label `kein-changelog`: the changelog gate counts the new version section as the entry.
+   Pre-releases work like `npm version`: `npm run release:vorbereiten -- preminor --preid rc` turns `0.2.4` into `0.3.0-rc.0` (also `prepatch`, `premajor`), `prerelease` counts on (`0.3.0-rc.0` to `0.3.0-rc.1`; with another `--preid` it starts again at `.0`), and `minor` after `0.3.0-rc.1` releases `0.3.0` (`patch` and `major` likewise finish their pre-release). Each candidate gets its own changelog section, so write the notes for it under `[Unreleased]` first.
+3. Wait for the required check "CI ok" of the pull request. The screenshot baselines exist for Windows only: the job "Playwright (Windows)" of `.github/workflows/ci.yml` runs them, `publish.yml` runs on Linux and skips them.
 4. PR to `main`, merge.
 
-On the merge, `.github/workflows/publish.yml` sees the changed version, runs the checks, publishes to npm (`latest`, prereleases as `next`) and creates the tag `v<version>` and a GitHub release with the changelog section. A push whose version is already on npm publishes nothing, and a missing changelog section fails the run (`tools/check-release.mjs`). Consumers pick new versions up themselves; the Zenit frontend opens a PR for each through its own `.github/workflows/zenit-ui-update.yml`. The GitLab pipeline in `.gitlab-ci.yml` (package name `@hosting/zenit-ui`, GitLab npm registry, protected tag `v<version>`) remains as an alternative. Details, including both pipelines' jobs, are in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
+On the merge, `.github/workflows/publish.yml` sees the changed version, runs the checks, publishes to npm (`latest`, prereleases as `next`) and creates the tag `v<version>` and a GitHub release with the changelog section. A version below the current `latest` on npm, a hotfix for an older line for example, gets the dist-tag `wartung` and is not marked as the latest GitHub release, so `latest` never moves back. A push whose version is already on npm publishes nothing, and a missing changelog section fails the run (`tools/check-release.mjs`). Consumers pick new versions up themselves; the Zenit frontend opens a PR for each through its own `.github/workflows/zenit-ui-update.yml`. The GitLab pipeline in `.gitlab-ci.yml` (package name `@hosting/zenit-ui`, GitLab npm registry, protected tag `v<version>`) remains as an alternative. Details, including both pipelines' jobs, are in [`docs/veroeffentlichen.md`](docs/veroeffentlichen.md).
 
 ## License of contributions
 

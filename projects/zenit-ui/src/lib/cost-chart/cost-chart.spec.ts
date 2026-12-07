@@ -334,6 +334,48 @@ describe('ZCostChart', () => {
     expect(fixture.nativeElement.querySelector('.z-chart__tip')).toBeNull();
   });
 
+  it('keeps cross and tooltip while focused when the pointer leaves the plot', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+
+    plot(fixture).dispatchEvent(new FocusEvent('focus'));
+    plot(fixture).dispatchEvent(new Event('pointerleave'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.z-chart__cross')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.z-chart__tip')).not.toBeNull();
+
+    taste(fixture, 'End');
+    expect(fixture.nativeElement.querySelector('.z-chart__tip')?.textContent).toContain(
+      '150\u00a0h gespielt',
+    );
+
+    plot(fixture).dispatchEvent(new FocusEvent('blur'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.z-chart__tip')).toBeNull();
+  });
+
+  it('keeps cross and tooltip under the pointer when the plot loses the focus', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+
+    // jsdom lays nothing out, so the plot gets a measured box to point into.
+    plot(fixture).getBoundingClientRect = () => ({ left: 0, width: Z_CHART_AREA.width }) as DOMRect;
+    plot(fixture).dispatchEvent(new FocusEvent('focus'));
+    plot(fixture).dispatchEvent(new MouseEvent('pointermove', { clientX: 300 }));
+    plot(fixture).dispatchEvent(new FocusEvent('blur'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.z-chart__tip')).not.toBeNull();
+
+    plot(fixture).dispatchEvent(new Event('pointerleave'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.z-chart__cross')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.z-chart__tip')).toBeNull();
+  });
+
   it('says no cap in the description when none lies on the axis', () => {
     const fixture = TestBed.createComponent(OhneDeckelHost);
     fixture.detectChanges();

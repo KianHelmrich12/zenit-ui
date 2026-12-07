@@ -61,9 +61,15 @@ const TOKENS = 'zenit-ui/styles/tokens.css';
 const THEMES = 'zenit-ui/styles/themes.css';
 const CDK_OVERLAY = '@angular/cdk/overlay-prebuilt.css';
 const LIBRARY = 'zenit-ui/styles/zenit-ui.css';
-const MANAGED = [TOKENS, THEMES, CDK_OVERLAY, LIBRARY];
+const MANAGED = [TOKENS, CDK_OVERLAY, THEMES, LIBRARY];
 
-/** Font packages, self-hosted so that no request reaches Google. */
+/**
+ * Font packages, self-hosted so that no request reaches Google. The ranges
+ * must equal the devDependencies of the root package.json, and FONT_IMPORTS
+ * must match the README, `tools/generate-llms.mjs` and the styles of ui-demo
+ * and beispiel-app; `tools/font-setup.spec.mjs` (`npm run test:tools`) checks
+ * both. After a font update by dependabot, copy the new ranges here.
+ */
 const FONT_PACKAGES: Record<string, string> = {
   'material-icons': '^1.13.14',
   '@fontsource/inter': '^5.3.0',
@@ -100,6 +106,7 @@ interface Report {
 
 export function ngAdd(options: Schema): Rule {
   return async (tree: Tree, context: SchematicContext) => {
+    assertAliasedInstall(tree);
     const workspace = await readWorkspace(tree);
     const [name, project] = selectProject(workspace.projects, options.project);
     if (!options.project) {
@@ -111,13 +118,7 @@ export function ngAdd(options: Schema): Rule {
     return chain([
       styleRule(name, themes, report),
       indexHtmlRule(project, themes, report),
-      keepingCrlf(
-        '/package.json',
-        addDependency('@angular/cdk', cdkRange(tree), {
-          type: DependencyType.Default,
-          existing: ExistingBehavior.Skip,
-        }),
-      ),
+      addMissingDependency('@angular/cdk', cdkRange(tree), DependencyType.Default),
       options.fonts === false ? noop : fontRule(project, report),
       options.toastOutlet === false ? noop : toastOutletRule(name, report),
       themes ? chain([inlineCriticalRule(name, report), themeProviderRule(name, report)]) : noop,
@@ -126,8 +127,73 @@ export function ngAdd(options: Schema): Rule {
   };
 }
 
+/** The name the package is published under on npmjs.org. */
+const SCOPED_NAME = '@zenit-hosting/zenit-ui';
+
+/**
+ * Every path the schematic writes (`zenit-ui/styles/…`, `from 'zenit-ui'`)
+ * needs the package under the alias `zenit-ui`. `ng add @zenit-hosting/zenit-ui`
+ * installs it under its scoped name only, and nothing generated would resolve,
+ * so that case stops before anything is written.
+ */
+function assertAliasedInstall(tree: Tree): void {
+  if (!tree.exists('/package.json')) {
+    return;
+  }
+  const manifest = tree.readJson('/package.json') as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  const has = (name: string) =>
+    name in (manifest.dependencies ?? {}) || name in (manifest.devDependencies ?? {});
+  if (has(SCOPED_NAME) && !has('zenit-ui')) {
+    throw new SchematicsException(
+      `package.json lists ${SCOPED_NAME} but no "zenit-ui", so the stylesheet paths and ` +
+        'imports this schematic writes (zenit-ui/styles/…, from "zenit-ui") would not resolve. ' +
+        'Nothing was changed. Install the package under its alias and run the schematic again: ' +
+        `npm uninstall ${SCOPED_NAME} && npm install zenit-ui@npm:${SCOPED_NAME}, ` +
+        'then ng generate zenit-ui:ng-add.',
+    );
+  }
+}
+
 /** A rule that changes nothing. */
 const noop: Rule = (tree) => tree;
+
+/** Every section of `package.json` that already counts as "the package is there". */
+const DEPENDENCY_SECTIONS = [
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+] as const;
+
+/**
+ * Adds `name` to the `type` section of `/package.json` unless it is already
+ * listed in any dependency section. `ExistingBehavior.Skip` of the devkit only
+ * looks at the target section, so a package the workspace keeps in the other
+ * one would end up twice, with two ranges and an extra install.
+ */
+function addMissingDependency(name: string, range: string, type: DependencyType): Rule {
+  return (tree) => {
+    if (tree.exists('/package.json')) {
+      const manifest = tree.readJson('/package.json') as Record<string, unknown>;
+      const listed = DEPENDENCY_SECTIONS.some((section) => {
+        const entries = manifest[section];
+
+        return typeof entries === 'object' && entries !== null && name in entries;
+      });
+      if (listed) {
+        return noop;
+      }
+    }
+
+    return keepingCrlf(
+      '/package.json',
+      addDependency(name, range, { type, existing: ExistingBehavior.Skip }),
+    );
+  };
+}
 
 const LONE_LF = /(^|[^\r])\n/;
 
@@ -241,7 +307,7 @@ function styleRule(projectName: string, themes: boolean, report: Report): Rule {
         report.manual.push(
           `angular.json: the configuration(s) ${overriding.join(', ')} of the "${name}" target ` +
             'set their own "styles", which replace the ones from "options". They were left ' +
-            `alone: put ${TOKENS}, ${themes ? `${THEMES}, ` : ''}${CDK_OVERLAY} and ${LIBRARY} ` +
+            `alone: put ${TOKENS}, ${CDK_OVERLAY}, ${themes ? `${THEMES}, ` : ''}and ${LIBRARY} ` +
             'in front of their entries yourself, in this order.',
         );
       }
@@ -378,14 +444,14 @@ function cdkRange(tree: Tree): string {
 // 4. Fonts
 // --------------------------------------------------------------------------
 
-/** Adds the four font packages and prepends their imports to the global stylesheet. */
+/** Adds the four font packages and writes their imports at the top of the global stylesheet. */
 function fontRule(project: ProjectDefinition, report: Report): Rule {
   const dependencies = Object.entries(FONT_PACKAGES).map(([name, version]) =>
-    addDependency(name, version, { type: DependencyType.Dev, existing: ExistingBehavior.Skip }),
+    addMissingDependency(name, version, DependencyType.Dev),
   );
 
   return chain([
-    keepingCrlf('/package.json', chain(dependencies)),
+    ...dependencies,
     (tree) => {
       const path = globalStylesheet(tree, project);
       if (!path) {
@@ -402,11 +468,95 @@ function fontRule(project: ProjectDefinition, report: Report): Rule {
       const content = tree.readText(path);
       if (!content.includes('material-icons/iconfont/filled.css')) {
         const eol = getEOL(content);
-        tree.overwrite(path, (FONT_IMPORTS + '\n').replace(/\n/g, eol) + content);
+        const block = FONT_IMPORTS.replace(/\n/g, eol);
+        const at = fontImportOffset(content, path.endsWith('.scss'));
+        if (at === 0) {
+          tree.overwrite(path, block + eol + content);
+        } else {
+          const head = content.slice(0, at);
+          const rest = content.slice(at);
+          const lineEnd = /\r?\n$/.test(head) ? '' : eol;
+          tree.overwrite(path, head + lineEnd + eol + block + (rest ? eol + rest : ''));
+        }
       }
       report.done.push(`Font imports at the top of ${path}.`);
     },
   ]);
+}
+
+/**
+ * Where the font imports go: after the leading `@charset` and, in SCSS, after
+ * the leading `@use` and `@forward` rules. Sass fails with "@use rules must be
+ * written before any other rules" when an `@import` comes first, and browsers
+ * ignore a `@charset` that is not the first rule. Comments and whitespace
+ * between these rules are skipped. The offset lies right behind the line break
+ * of the last such rule, or 0 when the file starts with none of them, so a
+ * leading comment such as the one of `ng new` stays below the block.
+ */
+function fontImportOffset(content: string, scss: boolean): number {
+  const directive = scss ? /^@(?:charset|use|forward)(?=[\s'"])/ : /^@charset(?=[\s'"])/;
+  let i = 0;
+  let after = 0;
+  while (i < content.length) {
+    const rest = content.slice(i);
+    const space = /^\s+/.exec(rest);
+    if (space) {
+      i += space[0].length;
+    } else if (rest.startsWith('/*')) {
+      const end = content.indexOf('*/', i + 2);
+      if (end < 0) {
+        break;
+      }
+      i = end + 2;
+    } else if (scss && rest.startsWith('//')) {
+      const end = content.indexOf('\n', i);
+      i = end < 0 ? content.length : end + 1;
+    } else if (directive.test(rest)) {
+      const end = statementEnd(content, i, scss);
+      if (end < 0) {
+        break;
+      }
+      const lineBreak = /^[ \t]*\r?\n/.exec(content.slice(end));
+      i = after = end + (lineBreak ? lineBreak[0].length : 0);
+    } else {
+      break;
+    }
+  }
+
+  return after;
+}
+
+/** Offset behind the `;` that ends the statement at `start`, skipping strings and comments; -1 without one. */
+function statementEnd(content: string, start: number, scss: boolean): number {
+  let quote = '';
+  for (let i = start; i < content.length; i++) {
+    const c = content[i];
+    if (quote) {
+      if (c === '\\') {
+        i++;
+      } else if (c === quote) {
+        quote = '';
+      }
+    } else if (c === '"' || c === "'") {
+      quote = c;
+    } else if (c === '/' && content[i + 1] === '*') {
+      const end = content.indexOf('*/', i + 2);
+      if (end < 0) {
+        return -1;
+      }
+      i = end + 1;
+    } else if (scss && c === '/' && content[i + 1] === '/') {
+      const end = content.indexOf('\n', i);
+      if (end < 0) {
+        return -1;
+      }
+      i = end;
+    } else if (c === ';') {
+      return i + 1;
+    }
+  }
+
+  return -1;
 }
 
 /**

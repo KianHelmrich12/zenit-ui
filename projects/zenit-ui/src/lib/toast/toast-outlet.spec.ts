@@ -89,6 +89,37 @@ describe('ZToastOutlet', () => {
     expect(toast.textContent).toContain('Adresse kopiert');
   });
 
+  it('starts the text with a hidden status word, and none for neutral', () => {
+    zeige(() => {
+      dienst.show('Adresse kopiert');
+      dienst.info('Wartung um 03:00');
+      dienst.success('Eigenschaften gespeichert');
+    });
+    const woerter = toasts().map(
+      (toast) => toast.querySelector('.z-visually-hidden')?.textContent ?? null,
+    );
+
+    expect(woerter).toEqual([null, 'Hinweis: ', 'Erfolg: ']);
+    expect(toasts()[2].textContent).toContain('Erfolg: Eigenschaften gespeichert');
+  });
+
+  it('starts a warning with "Warnung:"', () => {
+    zeige(() => dienst.warning('Speicher zu 95\u00a0% belegt'));
+
+    expect(toasts()[0].querySelector('.z-visually-hidden')?.textContent).toBe('Warnung: ');
+  });
+
+  it('announces a danger toast with title as "Fehler:" before the title', () => {
+    zeige(() =>
+      dienst.error('Speicher voll. Lösche alte Backups.', { title: 'Backup fehlgeschlagen' }),
+    );
+    const spalte = toasts()[0].querySelector('.z-toast__text');
+
+    expect(spalte?.firstElementChild?.classList.contains('z-visually-hidden')).toBe(true);
+    expect(spalte?.textContent?.trim().startsWith('Fehler: Backup fehlgeschlagen')).toBe(true);
+    expect(toasts()[0].parentElement).toBe(bereiche()[1]);
+  });
+
   it('renders success with z-toast--success into the polite region', () => {
     zeige(() => dienst.success('Eigenschaften gespeichert'));
     const toast = toasts()[0];
@@ -135,8 +166,9 @@ describe('ZToastOutlet', () => {
     expect(spalte?.querySelector('.z-toast__body')?.textContent?.trim()).toBe(
       'Der Host wird für etwa 15 Minuten neu gestartet',
     );
-    // Title first, message below it.
+    // The hidden status word, then the title, the message below it.
     expect(Array.from(spalte?.children ?? []).map((kind) => kind.className)).toEqual([
+      'z-visually-hidden',
       'z-toast__title',
       'z-toast__body',
     ]);
@@ -152,7 +184,7 @@ describe('ZToastOutlet', () => {
     expect(
       Array.from(toast.children).map((kind) => `${kind.tagName.toLowerCase()}.${kind.className}`),
     ).toEqual([
-      'z-icon.material-icons z-icon',
+      'z-icon.material-icons notranslate z-icon',
       'span.',
       'button.z-toast__action',
       'button.z-btn z-toast__close z-btn--ghost z-btn--sm z-btn--icon',
@@ -281,6 +313,17 @@ describe('ZToastOutlet', () => {
     expect(mitEingabe.getAttribute('aria-label')).toBe('Meldung schließen');
   });
 
+  it('takes the status word from the registry', () => {
+    const eigenes = TestBed.createComponent(RegistryHost);
+    eigenes.detectChanges();
+    TestBed.inject(ZToast).error('Backup failed');
+    eigenes.detectChanges();
+
+    expect(eigenes.nativeElement.querySelector('.z-toast .z-visually-hidden')?.textContent).toBe(
+      'Error: ',
+    );
+  });
+
   it('lets closeLabel override the aria-label', () => {
     const eigenes = TestBed.createComponent(EigenesLabelHost);
     eigenes.detectChanges();
@@ -337,7 +380,184 @@ describe('ZToastOutlet', () => {
     expect(nachDom).toEqual([
       { text: 'Eins', order: 0 },
       { text: 'Drei', order: 2 },
-      { text: 'Zwei', order: 1 },
+      { text: 'Fehler: Zwei', order: 1 },
     ]);
+  });
+  describe('pause', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function feuere(element: Element, typ: string, relatedTarget: Element | null = null): void {
+      const event =
+        typ === 'focusin' || typ === 'focusout'
+          ? new FocusEvent(typ, { bubbles: true, relatedTarget })
+          : new MouseEvent(typ, { bubbles: false });
+      element.dispatchEvent(event);
+      fixture.detectChanges();
+    }
+
+    it('keeps a toast open while the pointer is over it and resumes with the remaining time', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      vi.advanceTimersByTime(4000);
+
+      feuere(toasts()[0], 'mouseenter');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(toasts()[0], 'mouseleave');
+      vi.advanceTimersByTime(999);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('keeps a toast open while the focus is inside, also when it moves between its buttons', () => {
+      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig' }));
+      const toast = toasts()[0];
+      const aktion = toast.querySelector('.z-toast__action') as HTMLElement;
+      const schliessen = toast.querySelector('.z-toast__close') as HTMLElement;
+
+      feuere(aktion, 'focusin');
+      feuere(aktion, 'focusout', schliessen);
+      feuere(schliessen, 'focusin');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(schliessen, 'focusout', document.body);
+      vi.advanceTimersByTime(8000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('stays paused while the pointer has left but the focus is still inside', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      const toast = toasts()[0];
+      const schliessen = toast.querySelector('.z-toast__close') as HTMLElement;
+
+      feuere(toast, 'mouseenter');
+      feuere(schliessen, 'focusin');
+      feuere(toast, 'mouseleave');
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(1);
+
+      feuere(schliessen, 'focusout');
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(toasts()).toHaveLength(0);
+    });
+
+    it('closes a paused toast with the close button and leaves no timer behind', () => {
+      zeige(() => dienst.show('Adresse kopiert'));
+      const toast = toasts()[0];
+
+      feuere(toast, 'mouseenter');
+      (toast.querySelector('.z-toast__close') as HTMLElement).click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(0);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  describe('focus on close', () => {
+    function schliessen(toast: HTMLElement): HTMLElement {
+      return toast.querySelector('.z-toast__close') as HTMLElement;
+    }
+
+    afterEach(() => {
+      dienst.dismiss();
+      document.querySelectorAll('[data-test-ausloeser]').forEach((el) => el.remove());
+    });
+
+    it('moves the focus to the close button of the next toast in the visual order', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.error('Zwei');
+        dienst.show('Drei', { duration: 0 });
+      });
+      const [eins, zwei] = toasts().sort((a, b) => Number(a.style.order) - Number(b.style.order));
+      schliessen(eins).focus();
+
+      schliessen(eins).click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(2);
+      expect(document.activeElement).toBe(schliessen(zwei));
+    });
+
+    it('moves the focus to the previous toast when the last one closes', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Zwei', { duration: 0 });
+      });
+      const [eins, zwei] = toasts();
+      schliessen(zwei).focus();
+
+      schliessen(zwei).click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(schliessen(eins));
+    });
+
+    it('returns the focus to where it came from when the last toast closes', () => {
+      const ausloeser = document.createElement('button');
+      ausloeser.setAttribute('data-test-ausloeser', '');
+      document.body.appendChild(ausloeser);
+      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: vi.fn() }));
+      ausloeser.focus();
+      const aktion = toasts()[0].querySelector('.z-toast__action') as HTMLElement;
+      aktion.focus();
+
+      aktion.click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(0);
+      expect(document.activeElement).toBe(ausloeser);
+    });
+
+    it('keeps the focus an action has moved itself', () => {
+      const ziel = document.createElement('button');
+      ziel.setAttribute('data-test-ausloeser', '');
+      document.body.appendChild(ziel);
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: () => ziel.focus() });
+      });
+      const aktion = toasts()[1].querySelector('.z-toast__action') as HTMLElement;
+      aktion.focus();
+
+      aktion.click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(ziel);
+    });
+
+    it('leaves the focus alone on a pointer click and when it was not in the toast', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Zwei', { duration: 0 });
+        dienst.show('Drei', { duration: 0 });
+      });
+      const [eins, zwei, drei] = toasts();
+      schliessen(eins).focus();
+      schliessen(eins).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      fixture.detectChanges();
+      expect(document.activeElement).not.toBe(schliessen(zwei));
+
+      schliessen(drei).click();
+      fixture.detectChanges();
+      expect(toasts()).toEqual([zwei]);
+      expect(document.activeElement).not.toBe(schliessen(zwei));
+    });
   });
 });

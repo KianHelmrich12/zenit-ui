@@ -22,18 +22,18 @@ import { ZPagination } from 'zenit-ui';
 
 Selector: `z-pagination`
 
-| Input           | Type                                                                     | Default             | Description                                                                                                   |
-| --------------- | ------------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `page`          | `number`                                                                 | `1`                 | Current page, 1-based and two-way bindable through `[(page)]`. The component keeps it inside the valid range. |
-| `pageSize`      | `number`                                                                 | `25`                | Entries per page, two-way bindable through `[(pageSize)]`. Values below 1 are treated as 1.                  |
-| `pageSizeOptions` | `number[]`                                                             | `[]`                | Sizes the user may pick from. Empty means no picker, and the pager renders exactly as it did before.          |
-| `pageSizeLabel` | `string`                                                                 | `'Einträge pro Seite'` | Visible label in front of the size select. German default from the registry, overridable.                 |
-| `total`         | `number`                                                                 | `0`                 | Number of entries in the whole list, not just on the current page.                                            |
-| `itemLabel`     | `string`                                                                 | `''`                | What the list contains, for example "Rechnungen".                                                             |
-| `rangeLabel`    | `(von: number, bis: number, total: number, itemLabel: string) => string` | German default      | Builds the sentence in front of the buttons. Override it so the wording comes from the caller.                |
-| `ariaLabel`     | `string`                                                                 | `'Seitennavigation'` | Accessible name of the `<nav>` around the pager. Name what is paged ("Seiten der Transaktionen") wherever a page has more than one pager. |
-| `ariaLabelPrev` | `string`                                                                 | `'Vorherige Seite'` | `aria-label` of the back button. German default, overridable.                                                 |
-| `ariaLabelNext` | `string`                                                                 | `'Nächste Seite'`   | `aria-label` of the forward button. German default, overridable.                                              |
+| Input             | Type                                                                     | Default                | Description                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`            | `number`                                                                 | `1`                    | Current page, 1-based and two-way bindable through `[(page)]`. The component keeps it inside the valid range.                             |
+| `pageSize`        | `number`                                                                 | `25`                   | Entries per page, two-way bindable through `[(pageSize)]`. Values below 1 are treated as 1.                                               |
+| `pageSizeOptions` | `number[]`                                                               | `[]`                   | Sizes the user may pick from. Empty means no picker, and the pager renders exactly as it did before.                                      |
+| `pageSizeLabel`   | `string`                                                                 | `'Einträge pro Seite'` | Visible label in front of the size select. German default from the registry, overridable.                                                 |
+| `total`           | `number`                                                                 | `0`                    | Number of entries in the whole list, not just on the current page.                                                                        |
+| `itemLabel`       | `string`                                                                 | `''`                   | What the list contains, for example "Rechnungen".                                                                                         |
+| `rangeLabel`      | `(von: number, bis: number, total: number, itemLabel: string) => string` | German default         | Builds the sentence in front of the buttons. Override it so the wording comes from the caller.                                            |
+| `ariaLabel`       | `string`                                                                 | `'Seitennavigation'`   | Accessible name of the `<nav>` around the pager. Name what is paged ("Seiten der Transaktionen") wherever a page has more than one pager. |
+| `ariaLabelPrev`   | `string`                                                                 | `'Vorherige Seite'`    | `aria-label` of the back button. German default, overridable.                                                                             |
+| `ariaLabelNext`   | `string`                                                                 | `'Nächste Seite'`      | `aria-label` of the forward button. German default, overridable.                                                                          |
 
 | Output           | Payload  | Fires when                                      |
 | ---------------- | -------- | ----------------------------------------------- |
@@ -108,9 +108,7 @@ import { computed, signal } from '@angular/core';
 const seite = signal(1);
 const proSeite = signal(25);
 const alle = signal<string[]>([]);
-const sichtbar = computed(() =>
-  alle().slice((seite() - 1) * proSeite(), seite() * proSeite()),
-);
+const sichtbar = computed(() => alle().slice((seite() - 1) * proSeite(), seite() * proSeite()));
 ```
 
 Coming from `MatPaginator`, whose `PageEvent` is 0-based, the adapter is a binding, not a new
@@ -156,15 +154,15 @@ A list that fits on one page renders nothing, so no branch is needed around it:
 
 ## States
 
-| State      | How it looks                               | How to trigger it                                       |
-| ---------- | ------------------------------------------ | ------------------------------------------------------- |
-| Middle     | both buttons active                        | a page between the first and the last                   |
-| First page | back button `disabled` at 45 percent       | `page` is 1                                             |
-| Last page  | forward button `disabled` at 45 percent    | `page` equals the last page                             |
+| State      | How it looks                               | How to trigger it                                                                                |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Middle     | both buttons active                        | a page between the first and the last                                                            |
+| First page | back button `disabled` at 45 percent       | `page` is 1                                                                                      |
+| Last page  | forward button `disabled` at 45 percent    | `page` equals the last page                                                                      |
 | Hidden     | nothing rendered                           | `total` is 0, or `total` is not greater than `pageSize` and not greater than the smallest option |
-| Size only  | the selector without arrows and range      | `total` is not greater than `pageSize` but greater than the smallest option |
-| Hover      | the ghost buttons pick up `surface-raised` | pointer over a button                                   |
-| Focus      | 2px ring in `focus` with 2px offset        | Tab, `:focus-visible`                                   |
+| Size only  | the selector without arrows and range      | `total` is not greater than `pageSize` but greater than the smallest option                      |
+| Hover      | the ghost buttons pick up `surface-raised` | pointer over a button                                                                            |
+| Focus      | 2px ring in `focus` with 2px offset        | Tab, `:focus-visible`                                                                            |
 
 There is no loading or error state; the list above the pager carries those.
 
@@ -177,7 +175,10 @@ There is no loading or error state; the list above the pager carries those.
 - The buttons are natively `disabled` on the first and the last page, so they leave the tab order
   rather than being clickable no-ops.
 - The range sentence is plain text in front of the buttons, so it is read before them.
-- The page number sits between the buttons in the mono face.
+- The page number sits between the buttons in the mono face. That `2 / 5` is `aria-hidden`, because
+  a screen reader would read the slash aloud; a visually hidden sibling speaks it as "Seite 2 von 5"
+  from the label key `paginationPage` (see [Labels](../labels.md)). It is absolutely positioned and
+  changes no layout.
 - The size selector is a native `<select>` with a visible `<label>` tied to it by `for`/`id`; the id
   is unique per instance, so several pagers on one page stay correctly labelled. The list keeps the
   system wheel on mobile and the native keyboard handling.
@@ -190,12 +191,13 @@ minimum; the size group takes the full width there and therefore a row of its ow
 
 ## Rendered classes and tokens
 
-| Class           | Applies when                          |
-| --------------- | ------------------------------------- |
-| `z-pager`       | while the pager is shown              |
-| `z-pager__nav`  | around the two buttons                |
-| `z-pager__size` | around the label and the size select  |
-| `z-mono`        | on the page number                    |
+| Class               | Applies when                         |
+| ------------------- | ------------------------------------ |
+| `z-pager`           | while the pager is shown             |
+| `z-pager__nav`      | around the two buttons               |
+| `z-pager__size`     | around the label and the size select |
+| `z-mono`            | on the page number                   |
+| `z-visually-hidden` | on the spoken page number next to it |
 
 Tokens: `--space-1` to `--space-4` for the gaps and the padding, `--border` for the 1px line above
 the row, `--text-muted` for the sentence, `--font-mono` for the page number. The 12px type is a
@@ -203,15 +205,15 @@ literal value from the reference stylesheet; the buttons follow `z-btn--ghost.z-
 
 ## Coming from Angular Material
 
-| Material                                | Here                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| `[length]="total"`                      | `[total]="total()"`                                                    |
-| `[pageIndex]`, 0-based                  | `[page]`, **1-based**: `[page]="pageIndex() + 1"`                      |
+| Material                                | Here                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `[length]="total"`                      | `[total]="total()"`                                                              |
+| `[pageIndex]`, 0-based                  | `[page]`, **1-based**: `[page]="pageIndex() + 1"`                                |
 | `(page)="f($event)"` with a `PageEvent` | `(pageChange)="f($event - 1)"` and `(pageSizeChange)="g($event)"`, plain numbers |
-| `[pageSizeOptions]="[10, 25, 50]"`      | the same input, same meaning                                           |
-| `[hidePageSize]="true"`                 | leave `pageSizeOptions` out                                            |
-| `[showFirstLastButtons]`                | nothing; two arrows are enough                                         |
-| `MatPaginatorIntl`                      | the label registry, see `docs/labels.md`                               |
+| `[pageSizeOptions]="[10, 25, 50]"`      | the same input, same meaning                                                     |
+| `[hidePageSize]="true"`                 | leave `pageSizeOptions` out                                                      |
+| `[showFirstLastButtons]`                | nothing; two arrows are enough                                                   |
+| `MatPaginatorIntl`                      | the label registry, see `docs/labels.md`                                         |
 
 An existing 0-based handler needs no new signature, only the adapter binding:
 

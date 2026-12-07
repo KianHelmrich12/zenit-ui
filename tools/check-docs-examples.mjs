@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Checks the examples in docs/components/*.md against the library source.
+ * Checks the examples in docs/components/*.md, docs/*.md and the package README
+ * (projects/zenit-ui/README.md) against the library source.
  *
  * (a) Every `z-…` element and every `z…` attribute used in an `html` fence has
  *     to be a selector of a component or directive in projects/zenit-ui/src/lib.
@@ -19,7 +20,19 @@ import { fileURLToPath } from 'node:url';
 const WURZEL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = join(WURZEL, 'projects/zenit-ui/src/lib');
 const PUBLIC_API = join(WURZEL, 'projects/zenit-ui/src/public-api.ts');
-const DOCS = join(WURZEL, 'docs/components');
+
+/**
+ * Every markdown file whose examples are checked, relative to the repository:
+ * the component guides, the other guides in docs/ and the package README.
+ */
+export function dokuDateien(wurzel = WURZEL) {
+  const md = (ordner) =>
+    readdirSync(join(wurzel, ordner))
+      .filter((n) => n.endsWith('.md'))
+      .sort()
+      .map((n) => `${ordner}/${n}`);
+  return [...md('docs/components'), ...md('docs'), 'projects/zenit-ui/README.md'];
+}
 
 /** Attributes the browser or Angular itself owns, so no library input is needed. */
 const NATIV = new Set([
@@ -80,6 +93,7 @@ const ANGULAR = new Set([
   'cdkMenuTriggerFor',
   'formArrayName',
   'formControl',
+  'formField',
   'formControlName',
   'formGroup',
   'formGroupName',
@@ -120,13 +134,6 @@ const EREIGNISSE = new Set([
   'toggle',
 ]);
 
-const probleme = [];
-const zeilen = [];
-
-function melde(datei, art, text) {
-  probleme.push({ datei, art, text });
-}
-
 /* ---------------------------------------------------------------- sources */
 
 function tsDateien(ordner) {
@@ -152,7 +159,7 @@ function klassenRumpf(quelle, ab) {
  * Reads every selector of the library and the members each owning class
  * exposes. Returns `{ elemente, attribute, mitglieder }`.
  */
-function leseBibliothek() {
+export function leseBibliothek() {
   const elemente = new Map(); // 'z-icon' -> 'ZIcon'
   const attribute = new Map(); // 'zBtn' -> Set<'ZButton'>
   const mitglieder = new Map(); // 'ZButton' -> Set<'zBtn'|'size'|…>
@@ -210,7 +217,7 @@ function leseBibliothek() {
 }
 
 /** Every identifier the public API exports, by following the barrels. */
-function leseExporte() {
+export function leseExporte() {
   const raus = new Set();
   const gesehen = new Set();
 
@@ -344,23 +351,19 @@ function istErlaubt(name, art) {
 
 /* ------------------------------------------------------------------- check */
 
-const { elemente, attribute, mitglieder } = leseBibliothek();
-const exporte = leseExporte();
-
-const dateien = readdirSync(DOCS)
-  .filter((n) => n.endsWith('.md'))
-  .sort();
-
-let elementePruefung = 0;
-let attributePruefung = 0;
-let bindungen = 0;
-let importe = 0;
-
-for (const name of dateien) {
-  const text = readFileSync(join(DOCS, name), 'utf8');
-  let dateiSel = 0;
-  let dateiBind = 0;
-  let dateiImp = 0;
+/**
+ * Checks the fences of one markdown text. `bibliothek` comes from
+ * `leseBibliothek()`, `exporte` from `leseExporte()`. Returns the counts and
+ * the mismatches as `{ elemente, attribute, bindungen, importe, probleme }`.
+ */
+export function pruefeText(name, text, bibliothek, exporte) {
+  const { elemente, attribute, mitglieder } = bibliothek;
+  const probleme = [];
+  const melde = (datei, art, meldung) => probleme.push({ datei, art, text: meldung });
+  let elementePruefung = 0;
+  let attributePruefung = 0;
+  let bindungen = 0;
+  let importe = 0;
 
   for (const block of bloecke(text)) {
     if (block.sprache === 'html') {
@@ -373,7 +376,6 @@ for (const name of dateien) {
 
         if (element.startsWith('z-')) {
           elementePruefung++;
-          dateiSel++;
           const klasse = elemente.get(element);
           if (!klasse) {
             melde(name, 'selector', `<${element}> is no selector of the library`);
@@ -389,13 +391,11 @@ for (const name of dateien) {
           const klassen = attribute.get(a.name);
           if (klassen) {
             attributePruefung++;
-            dateiSel++;
             for (const k of klassen) {
               besitzer.add(k);
             }
           } else if (/^z[A-Z]/.test(a.name)) {
             attributePruefung++;
-            dateiSel++;
             melde(name, 'selector', `[${a.name}] on <${element}> is no selector of the library`);
           }
         }
@@ -413,14 +413,12 @@ for (const name of dateien) {
           const blank = a.name.replace(/^attr\./, '').split('.')[0];
           if (attribute.has(blank) || bekannt.has(blank)) {
             bindungen++;
-            dateiBind++;
             continue;
           }
           if (istErlaubt(a.name, a.art)) {
             continue;
           }
           bindungen++;
-          dateiBind++;
           melde(
             name,
             'binding',
@@ -444,7 +442,6 @@ for (const name of dateien) {
             continue;
           }
           importe++;
-          dateiImp++;
           if (!exporte.has(ident)) {
             melde(name, 'import', `${ident} is not exported from 'zenit-ui'`);
           }
@@ -452,39 +449,67 @@ for (const name of dateien) {
       }
     }
   }
-  zeilen.push({ name, sel: dateiSel, bind: dateiBind, imp: dateiImp });
+  return {
+    elemente: elementePruefung,
+    attribute: attributePruefung,
+    bindungen,
+    importe,
+    probleme,
+  };
 }
 
 /* ------------------------------------------------------------------ output */
 
-const breite = Math.max(4, ...zeilen.map((z) => z.name.length));
-const kopf = `${'file'.padEnd(breite)}  selectors  bindings  imports`;
-console.log(kopf);
-console.log('-'.repeat(kopf.length));
-for (const z of zeilen) {
-  console.log(
-    `${z.name.padEnd(breite)}  ${String(z.sel).padStart(9)}  ${String(z.bind).padStart(8)}  ${String(
-      z.imp,
-    ).padStart(7)}`,
-  );
-}
-console.log('-'.repeat(kopf.length));
-console.log(
-  `${String(dateien.length + ' files').padEnd(breite)}  ${String(
-    elementePruefung + attributePruefung,
-  ).padStart(9)}  ${String(bindungen).padStart(8)}  ${String(importe).padStart(7)}`,
-);
-console.log(
-  `\n${elementePruefung} element selectors, ${attributePruefung} attribute selectors, ` +
-    `${bindungen} bindings, ${importe} imports checked against ${elemente.size + attribute.size} ` +
-    `library selectors and ${exporte.size} exports.`,
-);
+if (process.argv[1]?.endsWith('check-docs-examples.mjs')) {
+  const bibliothek = leseBibliothek();
+  const exporte = leseExporte();
+  const dateien = dokuDateien();
+  const probleme = [];
+  const zeilen = [];
+  let elementePruefung = 0;
+  let attributePruefung = 0;
+  let bindungen = 0;
+  let importe = 0;
 
-if (probleme.length) {
-  console.error(`\n${probleme.length} mismatch(es):`);
-  for (const p of probleme) {
-    console.error(`  ${p.datei}  [${p.art}]  ${p.text}`);
+  for (const name of dateien) {
+    const r = pruefeText(name, readFileSync(join(WURZEL, name), 'utf8'), bibliothek, exporte);
+    elementePruefung += r.elemente;
+    attributePruefung += r.attribute;
+    bindungen += r.bindungen;
+    importe += r.importe;
+    probleme.push(...r.probleme);
+    zeilen.push({ name, sel: r.elemente + r.attribute, bind: r.bindungen, imp: r.importe });
   }
-  process.exit(1);
+
+  const breite = Math.max(4, ...zeilen.map((z) => z.name.length));
+  const kopf = `${'file'.padEnd(breite)}  selectors  bindings  imports`;
+  console.log(kopf);
+  console.log('-'.repeat(kopf.length));
+  for (const z of zeilen) {
+    console.log(
+      `${z.name.padEnd(breite)}  ${String(z.sel).padStart(9)}  ${String(z.bind).padStart(8)}  ${String(
+        z.imp,
+      ).padStart(7)}`,
+    );
+  }
+  console.log('-'.repeat(kopf.length));
+  console.log(
+    `${String(dateien.length + ' files').padEnd(breite)}  ${String(
+      elementePruefung + attributePruefung,
+    ).padStart(9)}  ${String(bindungen).padStart(8)}  ${String(importe).padStart(7)}`,
+  );
+  console.log(
+    `\n${elementePruefung} element selectors, ${attributePruefung} attribute selectors, ` +
+      `${bindungen} bindings, ${importe} imports checked against ${bibliothek.elemente.size + bibliothek.attribute.size} ` +
+      `library selectors and ${exporte.size} exports.`,
+  );
+
+  if (probleme.length) {
+    console.error(`\n${probleme.length} mismatch(es):`);
+    for (const p of probleme) {
+      console.error(`  ${p.datei}  [${p.art}]  ${p.text}`);
+    }
+    process.exit(1);
+  }
+  console.log('\nOK: no mismatches.');
 }
-console.log('\nOK: no mismatches.');

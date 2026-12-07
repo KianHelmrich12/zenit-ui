@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   afterNextRender,
   booleanAttribute,
@@ -7,6 +8,7 @@ import {
   effect,
   ElementRef,
   forwardRef,
+  inject,
   input,
   model,
   numberAttribute,
@@ -45,7 +47,11 @@ let laufendeNummer = 0;
  * {@link max}, and writes through the same path as the track, so model,
  * form and `valueChange` see exactly one change. The scale stays what it is; the
  * buttons only add a second way to reach it, and the range input keeps its own
- * arrow keys, Home and End. A development build warns once per instance when a
+ * arrow keys, Home and End. Since the focus stays on the button, the range
+ * input's `aria-valuetext` alone would change unheard; each step therefore
+ * announces the new value with its unit through the CDK `LiveAnnouncer`
+ * (`polite`), the same text as `span.z-range__value`, so a screen reader reads
+ * "10 GB" after the click. A development build warns once per instance when a
  * scale has more than twelve steps and {@link steppers} is off.
  *
  * Accessibility: the label is tied to the input through a generated `id`. With
@@ -304,6 +310,9 @@ export class ZSlider implements ControlValueAccessor {
     this.aufRaster(Math.floor((this.obergrenze() - this.min()) / this.schrittweite() + 1e-9)),
   );
 
+  /** Reads out the value a stepper wrote, since the focus stays on the button. */
+  private readonly ansager = inject(LiveAnnouncer);
+
   private melde?: (wert: number) => void;
   private aufBeruehrt?: () => void;
 
@@ -370,8 +379,9 @@ export class ZSlider implements ControlValueAccessor {
   /**
    * One step up or down, the way the two buttons move the value: clamped to the
    * scale and reported through the same path as an input on the track, so model,
-   * form and `valueChange` see exactly one change. A button that is only marked
-   * `aria-disabled` keeps the focus, so its click is swallowed here.
+   * form and `valueChange` see exactly one change. The new value is announced
+   * politely with its unit. A button that is only marked `aria-disabled` keeps
+   * the focus, so its click is swallowed here, without an announcement.
    */
   protected stufe(richtung: 1 | -1): void {
     if (this.gesperrt() || (richtung < 0 ? this.amMinimum() : this.amMaximum())) {
@@ -384,6 +394,10 @@ export class ZSlider implements ControlValueAccessor {
     }
     this.value.set(ziel);
     this.melde?.(ziel);
+    // The focus stays on the button, so the changed aria-valuetext of the
+    // range input is not read out. A polite announcement names the new value
+    // with its unit, the same text as the display next to the label.
+    void this.ansager.announce(untracked(this.anzeige), 'polite');
   }
 
   /**

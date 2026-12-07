@@ -1,7 +1,25 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ZSetting } from './setting';
 import { ZToggle } from './toggle';
+
+@Component({
+  imports: [ZSetting, ZToggle],
+  template: `<z-setting title="PvP" description="Spieler können sich gegenseitig angreifen.">
+    <z-toggle
+      [ariaLabel]="marke()"
+      [ariaLabelledby]="beschriftetVon()"
+      [ariaDescribedby]="beschriebenVon()"
+    />
+  </z-setting>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ZeilenHost {
+  readonly marke = signal('');
+  readonly beschriftetVon = signal('');
+  readonly beschriebenVon = signal('');
+}
 
 @Component({
   imports: [ZToggle],
@@ -228,5 +246,55 @@ describe('ZToggle', () => {
 
     expect(feld.checked).toBe(false);
     expect(fixture.componentInstance.an()).toBe(false);
+  });
+
+  describe('inside a z-setting row', () => {
+    function erzeuge() {
+      const fixture = TestBed.createComponent(ZeilenHost);
+      fixture.detectChanges();
+      const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+      return {
+        fixture,
+        titelId: zeile.querySelector('.z-setting__title')!.id,
+        beschreibungId: zeile.querySelector('.z-muted')!.id,
+        feld: zeile.querySelector('input') as HTMLInputElement,
+      };
+    }
+
+    it('takes the row title as name and the row description as description', () => {
+      const { titelId, beschreibungId, feld } = erzeuge();
+
+      expect(feld.getAttribute('aria-labelledby')).toBe(titelId);
+      expect(feld.getAttribute('aria-describedby')).toBe(beschreibungId);
+    });
+
+    it('lets explicit ariaLabelledby and ariaDescribedby win', () => {
+      const { fixture, feld } = erzeuge();
+      fixture.componentInstance.beschriftetVon.set('eigener-titel');
+      fixture.componentInstance.beschriebenVon.set('eigener-hinweis');
+      fixture.detectChanges();
+
+      expect(feld.getAttribute('aria-labelledby')).toBe('eigener-titel');
+      expect(feld.getAttribute('aria-describedby')).toBe('eigener-hinweis');
+    });
+
+    it('does not override an explicit ariaLabel with the row title', () => {
+      const { fixture, beschreibungId, feld } = erzeuge();
+      fixture.componentInstance.marke.set('PvP erlauben');
+      fixture.detectChanges();
+
+      expect(feld.getAttribute('aria-label')).toBe('PvP erlauben');
+      expect(feld.hasAttribute('aria-labelledby')).toBe(false);
+      expect(feld.getAttribute('aria-describedby')).toBe(beschreibungId);
+    });
+  });
+
+  it('writes neither aria-labelledby nor aria-describedby outside a row', () => {
+    const fixture = TestBed.createComponent(ModellHost);
+    fixture.detectChanges();
+    const feld: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+    expect(feld.hasAttribute('aria-labelledby')).toBe(false);
+    expect(feld.hasAttribute('aria-describedby')).toBe(false);
   });
 });

@@ -63,12 +63,22 @@ let zaehler = 0;
  * native `<input type="radio">` of the same `name`, so the arrow keys move the
  * selection, Tab enters the group once and leaves it again, and the state is
  * announced without any script. The focus ring hangs on the card through
- * `:has(input:focus-visible)`. A locked card names its reason in the card and
- * points at it with `aria-describedby`.
+ * `:has(input:focus-visible)`. Each radio is named by the card's title, price
+ * and badge through `aria-labelledby`; the description is not part of the
+ * name. A locked card names its reason in the card and points at it with
+ * `aria-describedby`.
+ *
+ * A required choice without a preselection carries {@link required} on every
+ * radio. Once validation fails, {@link invalid} (gated by {@link touched})
+ * writes `aria-invalid="true"` onto every radio and gives the unchecked cards a
+ * border in `danger`. The error sentence below the group is tied to every radio
+ * through {@link ariaDescribedby}, after the card's own sentence.
  *
  * Implements `ControlValueAccessor`, so `ngModel` and reactive forms work
  * alongside the two-way binding on {@link value}, and has the shape of a
- * Signal Forms `FormValueControl<string>`, so `[formField]` works. The group as
+ * Signal Forms `FormValueControl<string>`, so `[formField]` works and feeds
+ * {@link disabled}, {@link required}, {@link invalid} and {@link touched} from
+ * the field state. The group as
  * a whole is locked from the form side; a single card is locked through
  * `disabled` on that option.
  *
@@ -83,6 +93,12 @@ let zaehler = 0;
  *     { value: '4', title: '4 GB', description: 'etwa 10 Spieler', badge: 'Empfohlen' },
  *   ]"
  *   [(value)]="ram"
+ * />
+ * <z-option-group
+ *   legend="Bezahlmethode"
+ *   [options]="methoden"
+ *   [formField]="formular.bezahlung"
+ *   ariaDescribedby="bezahlung-fehler"
  * />
  * ```
  */
@@ -106,21 +122,31 @@ let zaehler = 0;
             [value]="option.value"
             [checked]="option.value === value()"
             [disabled]="gesperrt() || !!option.disabled"
-            [attr.aria-describedby]="satz(option) ? gruppenname + '-' + i : null"
+            [required]="required()"
+            [attr.aria-invalid]="invalid() && touched() ? 'true' : null"
+            [attr.aria-labelledby]="beschriftung(option, i)"
+            [attr.aria-describedby]="beschreibung(option, i)"
             (change)="waehle(option.value)"
             (blur)="beruehrt()"
           />
           @if (option.badge) {
-            <z-badge class="z-option__badge" [status]="option.badgeStatus ?? 'info'">{{
-              option.badge
-            }}</z-badge>
+            <z-badge
+              class="z-option__badge"
+              [id]="gruppenname + '-' + i + '-badge'"
+              [status]="option.badgeStatus ?? 'info'"
+              >{{ option.badge }}</z-badge
+            >
           }
-          <span class="z-option__title">{{ option.title }}</span>
+          <span class="z-option__title" [id]="gruppenname + '-' + i + '-title'">{{
+            option.title
+          }}</span>
           @if (satz(option); as text) {
             <span class="z-option__desc" [id]="gruppenname + '-' + i">{{ text }}</span>
           }
           @if (option.price) {
-            <span class="z-option__price">{{ option.price }}</span>
+            <span class="z-option__price" [id]="gruppenname + '-' + i + '-price'">{{
+              option.price
+            }}</span>
           }
         </label>
       }
@@ -186,6 +212,42 @@ export class ZOptionGroup<T extends string | number = string>
    */
   readonly disabled = input(false, { transform: booleanAttribute });
 
+  /**
+   * Marks every radio as `required`, for a choice without a preselection such
+   * as the payment method. Set by `[formField]` from a `required()` rule.
+   * Boolean attribute.
+   *
+   * @default false
+   */
+  readonly required = input(false, { transform: booleanAttribute });
+
+  /**
+   * Validation failed. While {@link touched} holds too, every radio carries
+   * `aria-invalid="true"` and the unchecked cards a border in `danger`. Set by
+   * `[formField]` from the field state. Boolean attribute.
+   *
+   * @default false
+   */
+  readonly invalid = input(false, { transform: booleanAttribute });
+
+  /**
+   * Whether the user has left the group, which gates {@link invalid}, so an
+   * untouched form does not start out in error. Set by `[formField]`; outside
+   * Signal Forms it stays `true` and {@link invalid} alone decides.
+   *
+   * @default true
+   */
+  readonly touched = input(true, { transform: booleanAttribute });
+
+  /**
+   * `id`s of the error or hint sentence that belongs to the whole group,
+   * separated by spaces. Added to the `aria-describedby` of every radio, after
+   * the card's own sentence. Empty adds nothing.
+   *
+   * @default ''
+   */
+  readonly ariaDescribedby = input('');
+
   /** Unique `name` of the radios, which is what makes them one group. */
   protected readonly gruppenname = `z-options-${++zaehler}`;
 
@@ -219,6 +281,23 @@ export class ZOptionGroup<T extends string | number = string>
   /** The reason wins over the description, the way the reference card shows it. */
   protected satz(option: ZOption<T>): string {
     return (option.disabled && option.disabledReason) || option.description || '';
+  }
+
+  /**
+   * The radio's name: title, then price, then badge. The description stays out
+   * of it, because `aria-describedby` already reads it.
+   */
+  protected beschriftung(option: ZOption<T>, index: number): string {
+    const id = `${this.gruppenname}-${index}`;
+    return [`${id}-title`, option.price ? `${id}-price` : '', option.badge ? `${id}-badge` : '']
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** The card's own sentence first, then the sentence of the group; `null` writes no attribute. */
+  protected beschreibung(option: ZOption<T>, index: number): string | null {
+    const ids = [this.satz(option) ? `${this.gruppenname}-${index}` : '', this.ariaDescribedby()];
+    return ids.filter(Boolean).join(' ') || null;
   }
 
   protected waehle(wert: T): void {

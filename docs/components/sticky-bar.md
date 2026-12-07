@@ -28,6 +28,7 @@ Selector: `z-sticky-bar`
 | `price`      | `string`  | `''`    | The amount, already formatted by the caller. Shown in `mono-lg`.    |
 | `summary`    | `string`  | `''`    | The selection in a few words, in a `<small>`. Empty renders nothing. |
 | `mobileOnly` | `boolean` | `false` | Hides the bar from 900px on. Boolean attribute.                     |
+| `announce`   | `boolean` | `false` | Reads price and summary out when they change, as a polite live region. For a bulk action bar; leave it off in a configurator. Boolean attribute. |
 
 Slot: the content is the one button.
 
@@ -51,10 +52,11 @@ In the last step the same bar carries the order button, and both trigger the sam
 </z-sticky-bar>
 ```
 
-As a bulk action bar in a list, at every width:
+As a bulk action bar in a list, at every width. `announce` reads the new count out while the focus
+stays on the checkbox of the row:
 
 ```html
-<z-sticky-bar price="2 ausgewählt" summary="world.zip, plugins.zip">
+<z-sticky-bar price="2 ausgewählt" summary="world.zip, plugins.zip" announce>
   <button zBtn="secondary" type="button">Herunterladen</button>
 </z-sticky-bar>
 ```
@@ -84,6 +86,14 @@ server, where there is no layout to keep clear, none of it runs. A bar that stan
 instead of at its edge covers nothing and costs the page no padding: a framed bar in a gallery, a
 bar above the fold, and a `mobileOnly` bar from 900px on, which is `display: none` there.
 
+By default the price is no live region: in a configurator the `mobileOnly` bar repeats
+`z-price-summary`, and two regions would say every change twice. `announce` turns
+`.z-stickybar__price` into one, with `aria-live="polite"` and `aria-atomic="true"` from the first
+render on, so the first value is not read out, and every later change is read as a whole, price
+and summary together. Set it on a bulk action bar: checking another row changes the count while
+the focus stays on the checkbox of the row, and without it a screen reader user never hears
+"3 ausgewählt".
+
 Otherwise the bar is a plain container; the button inside is an ordinary tab stop and the last
 element of the page in reading order. It casts no shadow and no blur, so nothing about it is only a visual layer.
 Since it overlaps the page while scrolling, it stays one row tall.
@@ -100,7 +110,7 @@ the `[zConfigAside]` column of [Config](config.md). The bottom padding grows by
 | ---------------------- | --------------------- |
 | `z-stickybar`          | always (host)         |
 | `z-stickybar--mobile`  | with `mobileOnly`     |
-| `z-stickybar__price`   | price and summary     |
+| `z-stickybar__price`   | price and summary; `aria-live="polite"` and `aria-atomic="true"` with `announce` |
 | `[data-stuck]`         | while it lies at the bottom edge of the viewport (host attribute) |
 
 Tokens: `--surface-raised` for the fill, `--border` for the 1px line, `--text-muted` for the

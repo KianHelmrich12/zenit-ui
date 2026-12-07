@@ -82,6 +82,14 @@ mouse never sees it.
   all times.
 - The target carries `tabindex="-1"` so the focus really moves. Use `id="inhalt"` on the `<main>`,
   not on a wrapper around it, so the focus lands on the landmark.
+- The jump stays on the page, also with `<base href="/">`. Every Angular application sets a base, and
+  the browser resolves `href="#inhalt"` against it to `/#inhalt`; on `/user/server` a plain link
+  would load the start page instead of moving the focus. The directive therefore takes over a plain
+  click (and Enter, which fires one) when the fragment points at an element in the document: it
+  cancels the navigation, focuses the target and, if the target cannot take focus, scrolls it into
+  view without smooth scrolling. The URL stays as it is. A click with Ctrl, Cmd, Shift or Alt, a
+  click with another button, an `href` with a path and a fragment without a target stay with the
+  browser.
 - The link is the first tab stop, so it must stand before the header in the document, not only be
   positioned there.
 - `z-index` is `--z-toast`, the highest token: a skip link that a header, an overlay or a toast

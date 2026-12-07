@@ -1,0 +1,50 @@
+name: Bug
+description: A building block behaves or looks wrong.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: zenit-ui version
+      description: '`npm ls zenit-ui`'
+      placeholder: 0.2.4
+    validations:
+      required: true
+  - type: input
+    id: angular
+    attributes:
+      label: Angular version
+      placeholder: 22.1.0
+    validations:
+      required: true
+  - type: input
+    id: component
+    attributes:
+      label: Building block
+      description: Selector or class, for example `z-select` or `.z-panel`.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Smallest template and steps. A link to a StackBlitz or a branch helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Browser (client rendering)
+        - Server rendering / prerendering
+        - Unit tests (Vitest, jsdom)
+        - Screen reader or keyboard only
+        - Mobile width (below 640px)

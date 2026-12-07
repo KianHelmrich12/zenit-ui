@@ -17,6 +17,18 @@ class LeisteHost {
 }
 
 @Component({
+  imports: [ZStickyBar],
+  template: `<z-sticky-bar [price]="anzahl() + ' ausgewählt'" [announce]="ansagen()">
+    <button type="button">Herunterladen</button>
+  </z-sticky-bar>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class SammelHost {
+  readonly anzahl = signal(1);
+  readonly ansagen = signal(true);
+}
+
+@Component({
   imports: [ZConfig, ZConfigAside, ZIncludedList],
   template: `<z-config>
     <div class="formular">Wizard</div>
@@ -94,6 +106,38 @@ describe('ZStickyBar', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.z-stickybar__price small')).toBeNull();
+  });
+
+  it('is no live region by default, so a configurator bar is not heard twice', () => {
+    const fixture = TestBed.createComponent(LeisteHost);
+    fixture.detectChanges();
+    const preis = fixture.nativeElement.querySelector('.z-stickybar__price') as HTMLElement;
+
+    expect(preis.hasAttribute('aria-live')).toBe(false);
+    expect(preis.hasAttribute('aria-atomic')).toBe(false);
+  });
+
+  it('with announce is a polite atomic live region from the first render on', () => {
+    const fixture = TestBed.createComponent(SammelHost);
+    fixture.detectChanges();
+    const preis = fixture.nativeElement.querySelector('.z-stickybar__price') as HTMLElement;
+
+    expect(preis.getAttribute('aria-live')).toBe('polite');
+    expect(preis.getAttribute('aria-atomic')).toBe('true');
+    expect(preis.textContent?.trim()).toBe('1 ausgewählt');
+
+    // Checking another row changes the count inside the same region.
+    fixture.componentInstance.anzahl.set(2);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.z-stickybar__price')).toBe(preis);
+    expect(preis.textContent?.trim()).toBe('2 ausgewählt');
+
+    fixture.componentInstance.ansagen.set(false);
+    fixture.detectChanges();
+
+    expect(preis.hasAttribute('aria-live')).toBe(false);
+    expect(preis.hasAttribute('aria-atomic')).toBe(false);
   });
 });
 

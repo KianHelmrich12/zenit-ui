@@ -38,6 +38,11 @@ function ausserhalb(
   );
 }
 
+/** Whitespace and case do not change what a screen reader says. */
+function normalisiert(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+}
+
 /** Two boxes at the same place on the screen: nothing moved the trigger. */
 function unbewegt(a: DOMRect, b: DOMRect): boolean {
   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
@@ -66,7 +71,9 @@ function unbewegt(a: DOMRect, b: DOMRect): boolean {
  * panel hangs in the DOM and taken out again afterwards, because a permanent
  * reference would point at a missing id most of the time. Whatever the trigger
  * already carries there, a hint or an error of a `z-field` for example, stays
- * untouched. A
+ * untouched. A text that only repeats the accessible name of the trigger
+ * (`aria-labelledby`, `aria-label` or the text content, ignoring whitespace
+ * and case) is not linked at all, so a screen reader does not read it twice. A
  * disabled button fires no events, so the surrounding element carries the
  * tooltip, and the same reason also stands as a sentence for keyboard users.
  *
@@ -144,6 +151,7 @@ export class ZTooltip {
       }
       if (text) {
         this.flaeche?.instance.text.set(text);
+        this.beschreibung.setze(this.wiederholtNamen(text) ? null : this.tooltipId);
       } else {
         this.verstecke();
       }
@@ -227,8 +235,33 @@ export class ZTooltip {
     this.sichtbar.set(true);
     // The caller may rewrite the attribute while the panel stands: a binding of
     // its own, or the hint and the error of a `z-field` around the control.
-    // `ZTokenAttribut` watches for that and puts the id back.
-    this.beschreibung.setze(this.tooltipId);
+    // `ZTokenAttribut` watches for that and puts the id back. A text that only
+    // repeats the accessible name stays unlinked, see {@link wiederholtNamen}.
+    this.beschreibung.setze(this.wiederholtNamen(text) ? null : this.tooltipId);
+  }
+
+  /**
+   * Does the tooltip say nothing but the accessible name of the trigger? The
+   * icon-only button with `aria-label="Aktualisieren"` and
+   * `zTooltip="Aktualisieren"` is the common case: linked as a description,
+   * a screen reader would read the same word twice. The name is taken the way
+   * the browser takes it first: the texts `aria-labelledby` points at, else
+   * `aria-label`, else the text content. Whitespace and case do not count.
+   */
+  private wiederholtNamen(text: string): boolean {
+    const wirt = this.host.nativeElement;
+    const verweise = (wirt.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+    let name: string;
+    if (verweise.length) {
+      name = verweise.map((id) => this.dokument.getElementById(id)?.textContent ?? '').join(' ');
+    } else {
+      name = wirt.getAttribute('aria-label') ?? '';
+      if (!name.trim()) {
+        name = wirt.textContent ?? '';
+      }
+    }
+    const soll = normalisiert(text);
+    return !!soll && normalisiert(name) === soll;
   }
 
   /** Panel out of the overlay. Whoever keeps listening stays listening. */

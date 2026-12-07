@@ -6,7 +6,7 @@ const angular = require('angular-eslint');
 
 module.exports = defineConfig([
   {
-    ignores: ['spec/**', 'dist/**', '.worktrees/**', '.angular/**'],
+    ignores: ['spec/**', 'dist/**', '.worktrees/**', '.claude/worktrees/**', '.angular/**'],
   },
   {
     files: ['**/*.ts'],

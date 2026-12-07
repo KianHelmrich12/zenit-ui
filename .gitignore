@@ -34,6 +34,7 @@ yarn-error.log
 .sass-cache/
 /connect.lock
 /coverage
+/.tmp-bundle/
 /libpeerconnection.log
 testem.log
 /typings
@@ -60,3 +61,7 @@ projects/zenit-ui/llms/
 
 # graphify code graph, rebuilt per session by .claude/hooks/session-start.sh
 /graphify-out
+/reports
+
+# Worktrees of Claude Code agents (isolation: worktree)
+/.claude/worktrees/

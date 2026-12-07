@@ -171,7 +171,8 @@ export class ZTokenAttribut {
     if (soll !== (steht ?? '')) {
       if (soll) {
         this.wirt.setAttribute(this.attribut, soll);
-      } else if (steht !== null) {
+      } else {
+        // `soll` differs from what stands, so an empty `soll` means a value stands.
         this.wirt.removeAttribute(this.attribut);
       }
       // The record of this write is the observer's own echo and would call it

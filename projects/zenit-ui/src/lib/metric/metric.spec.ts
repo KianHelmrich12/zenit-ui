@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideZenitLabels, Z_LABELS_EN } from '../labels';
 import { ZMetric, ZMetrics } from './metric';
 
 @Component({
@@ -131,5 +132,71 @@ describe('ZMetric', () => {
     fixture.detectChanges();
 
     expect(meter(fixture)!.getAttribute('aria-valuenow')).toBe('0');
+  });
+
+  it('reads the percentage, value, unit and no status word below 80 percent', () => {
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.anteil.set(42);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(`42${NBSP}%, 3,2${NBSP}GB`);
+  });
+
+  it('formats the percentage in German with at most one decimal', () => {
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.anteil.set(12.345);
+    fixture.componentInstance.wert.set('');
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(`12,3${NBSP}%`);
+  });
+
+  it('adds the status word Warnung from 80 and kritisch from 95 percent', () => {
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.wert.set('21,4');
+    fixture.componentInstance.einheit.set(`/ 24${NBSP}GB`);
+    fixture.componentInstance.anteil.set(89);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `89${NBSP}%, 21,4${NBSP}/ 24 GB, Warnung`,
+    );
+
+    fixture.componentInstance.anteil.set(97);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `97${NBSP}%, 21,4${NBSP}/ 24 GB, kritisch`,
+    );
+  });
+
+  it('does not repeat a value that only restates the percentage', () => {
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.wert.set('0,2');
+    fixture.componentInstance.einheit.set('%');
+    fixture.componentInstance.anteil.set(0.2);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(`0,2${NBSP}%`);
+  });
+
+  it('reads status words and percentage from the label registry', () => {
+    TestBed.configureTestingModule({ providers: [provideZenitLabels(Z_LABELS_EN)] });
+    const fixture = TestBed.createComponent(MetricHost);
+    fixture.componentInstance.wert.set('21.4');
+    fixture.componentInstance.einheit.set(`/ 24${NBSP}GB`);
+    fixture.componentInstance.anteil.set(89.44);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `89.4${NBSP}%, 21.4${NBSP}/ 24 GB, Warning`,
+    );
+
+    fixture.componentInstance.anteil.set(97);
+    fixture.detectChanges();
+
+    expect(meter(fixture)!.getAttribute('aria-valuetext')).toBe(
+      `97${NBSP}%, 21.4${NBSP}/ 24 GB, critical`,
+    );
   });
 });

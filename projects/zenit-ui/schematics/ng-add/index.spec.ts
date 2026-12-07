@@ -131,7 +131,7 @@ describe('ng-add', () => {
 });
 
 describe('ng-add options', () => {
-  it('adds themes.css right after tokens.css with themes: true', async () => {
+  it('adds themes.css after the CDK overlay styles with themes: true', async () => {
     const tree = await zenit.runSchematic(
       'ng-add',
       { project: APP, themes: true },
@@ -139,8 +139,8 @@ describe('ng-add options', () => {
     );
     expect(styles(tree)).toEqual([
       'zenit-ui/styles/tokens.css',
-      'zenit-ui/styles/themes.css',
       '@angular/cdk/overlay-prebuilt.css',
+      'zenit-ui/styles/themes.css',
       'zenit-ui/styles/zenit-ui.css',
       STYLES,
     ]);
@@ -175,6 +175,53 @@ describe('ng-add options', () => {
     expect(scss.startsWith('/* Fonts self-hosted')).toBe(true);
     expect(scss).toContain("@import 'material-icons/iconfont/filled.css' layer(schriften);");
     expect(styles(tree)).toContain('projects/probe/src/styles.scss');
+  });
+
+  it('writes the font imports after @use and @forward, so Sass still compiles', async () => {
+    const SCSS = 'projects/probe/src/styles.scss';
+    const base = await workspaceWith('scss');
+    base.overwrite(
+      SCSS,
+      [
+        '// Global styles',
+        "@use 'sass:math';",
+        '@forward "sass:list"',
+        '  hide append;',
+        '',
+        '/* Own rules */',
+        'a {',
+        '  margin: math.div(4px, 2);',
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    const tree = await zenit.runSchematic('ng-add', { project: APP }, base);
+    const scss = tree.readContent(SCSS);
+    const forward = scss.indexOf('hide append;');
+    const fonts = scss.indexOf('/* Fonts self-hosted');
+    expect(scss.startsWith("// Global styles\n@use 'sass:math';\n")).toBe(true);
+    expect(fonts).toBeGreaterThan(forward);
+    expect(scss.indexOf('/* Own rules */')).toBeGreaterThan(fonts);
+
+    const sass = nodeRequire('sass') as typeof import('sass');
+    const css = sass.compileString(scss).css;
+    expect(css).toContain("@import 'material-icons/iconfont/filled.css' layer(schriften);");
+    expect(css).toContain('margin: 2px;');
+
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(again.readContent(SCSS)).toBe(scss);
+  });
+
+  it('keeps @charset as the first rule of a CSS stylesheet', async () => {
+    const base = await workspaceWith();
+    base.overwrite(STYLES, '@charset "UTF-8";\r\nbody { color: black; }\r\n');
+
+    const tree = await zenit.runSchematic('ng-add', { project: APP }, base);
+    const css = tree.readContent(STYLES);
+    expect(css.startsWith('@charset "UTF-8";\r\n\r\n/* Fonts self-hosted')).toBe(true);
+    expect(css.endsWith(';\r\n\r\nbody { color: black; }\r\n')).toBe(true);
+    expect(css).not.toMatch(/[^\r]\n/);
   });
 
   it('corrects an existing wrong order without duplicating entries', async () => {
@@ -588,11 +635,30 @@ describe('ng-add, style entries (finding 4)', () => {
 
     expect(styles(second.tree)).toEqual([
       'zenit-ui/styles/tokens.css',
-      'zenit-ui/styles/themes.css',
       '@angular/cdk/overlay-prebuilt.css',
+      'zenit-ui/styles/themes.css',
       'zenit-ui/styles/zenit-ui.css',
       STYLES,
     ]);
+  });
+
+  it('leaves a styles array in the README order with themes.css byte-identical', async () => {
+    const base = await workspaceWith();
+    editTarget(
+      base,
+      (build) =>
+        (build.options['styles'] = [
+          'zenit-ui/styles/tokens.css',
+          '@angular/cdk/overlay-prebuilt.css',
+          'zenit-ui/styles/themes.css',
+          'zenit-ui/styles/zenit-ui.css',
+          STYLES,
+        ]),
+    );
+    const before = base.readContent('/angular.json');
+    const { tree } = await run({ fonts: false, toastOutlet: false }, base);
+
+    expect(tree.readContent('/angular.json')).toBe(before);
   });
 
   it('warns about a configuration that overrides styles and leaves it alone', async () => {
@@ -685,6 +751,101 @@ describe('ng-add, index.html (finding 5)', () => {
     expect(plan.missing).toEqual([]);
     expect(applyEdits(html, plan.edits)).toContain('charset=utf-8">\n<!-- marker --></head>');
     expect(applyEdits(html, plan.edits)).toContain('<html lang="de" class="z-root">');
+  });
+});
+
+describe('ng-add, install without the zenit-ui alias', () => {
+  function withDependencies(tree: UnitTestTree, dependencies: Record<string, string>) {
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+    Object.assign(manifest.dependencies, dependencies);
+    tree.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+  }
+
+  it('refuses the scoped name alone and changes nothing', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, { '@zenit-hosting/zenit-ui': '^0.2.4' });
+    const before = snapshot(base);
+
+    await expect(
+      zenit.runSchematic('ng-add', { project: APP, themes: true }, base),
+    ).rejects.toThrow(
+      /lists @zenit-hosting\/zenit-ui but no "zenit-ui".*npm uninstall @zenit-hosting\/zenit-ui && npm install zenit-ui@npm:@zenit-hosting\/zenit-ui, then ng generate zenit-ui:ng-add\./,
+    );
+    expect(snapshot(base)).toEqual(before);
+  });
+
+  it('refuses the scoped name in devDependencies as well', async () => {
+    const base = await workspaceWith();
+    const manifest = JSON.parse(base.readContent('/package.json'));
+    manifest.devDependencies['@zenit-hosting/zenit-ui'] = '^0.2.4';
+    base.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+
+    await expect(zenit.runSchematic('ng-add', { project: APP }, base)).rejects.toThrow(
+      /no "zenit-ui"/,
+    );
+  });
+
+  it('runs when the package is installed under the alias', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, { 'zenit-ui': 'npm:@zenit-hosting/zenit-ui@^0.2.4' });
+    const { tree } = await run({}, base);
+
+    expect(styles(tree)[0]).toBe('zenit-ui/styles/tokens.css');
+  });
+
+  it('runs when both names are listed', async () => {
+    const base = await workspaceWith();
+    withDependencies(base, {
+      '@zenit-hosting/zenit-ui': '^0.2.4',
+      'zenit-ui': 'npm:@zenit-hosting/zenit-ui@^0.2.4',
+    });
+    const { tree } = await run({}, base);
+
+    expect(styles(tree)[0]).toBe('zenit-ui/styles/tokens.css');
+  });
+});
+
+describe('ng-add, package listed in the other dependency section', () => {
+  function edited(
+    tree: UnitTestTree,
+    edit: (manifest: Record<string, Record<string, string>>) => void,
+  ) {
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+    edit(manifest);
+    tree.overwrite('/package.json', JSON.stringify(manifest, null, 2));
+  }
+
+  it('leaves a font package in dependencies where it is', async () => {
+    const base = await workspaceWith();
+    edited(base, (manifest) => {
+      manifest['dependencies']['@fontsource/inter'] = '^5.0.0';
+    });
+    const { tree } = await run({}, base);
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+
+    expect(manifest.dependencies['@fontsource/inter']).toBe('^5.0.0');
+    expect(manifest.devDependencies['@fontsource/inter']).toBeUndefined();
+    expect(manifest.devDependencies['@fontsource/space-grotesk']).toBeTruthy();
+
+    const before = snapshot(tree);
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(snapshot(again)).toEqual(before);
+  });
+
+  it('leaves @angular/cdk in devDependencies where it is', async () => {
+    const base = await workspaceWith();
+    edited(base, (manifest) => {
+      manifest['devDependencies']['@angular/cdk'] = '~22.0.1';
+    });
+    const { tree } = await run({}, base);
+    const manifest = JSON.parse(tree.readContent('/package.json'));
+
+    expect(manifest.devDependencies['@angular/cdk']).toBe('~22.0.1');
+    expect(manifest.dependencies['@angular/cdk']).toBeUndefined();
+
+    const before = snapshot(tree);
+    const again = await zenit.runSchematic('ng-add', { project: APP }, tree);
+    expect(snapshot(again)).toEqual(before);
   });
 });
 

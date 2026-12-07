@@ -28,6 +28,23 @@ class BeschriebenerHost {
   readonly beschreibung = signal('hinweis');
 }
 
+/** Triggers whose accessible name may say the same as the tooltip. */
+@Component({
+  imports: [ZTooltip],
+  template: `<button id="label" aria-label="Aktualisieren" [zTooltip]="text()">
+      <span aria-hidden="true">refresh</span>
+    </button>
+    <button id="inhalt" [zTooltip]="text()">aktualisieren</button>
+    <span id="name">Aktualisieren</span>
+    <button id="verweis" aria-labelledby="name" aria-label="Neu laden" [zTooltip]="text()">
+      Neu laden
+    </button>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class BenannterHost {
+  readonly text = signal('Aktualisieren');
+}
+
 /** Grace period of the directive between leaving and closing. */
 const NACHLAUF = 100;
 
@@ -148,6 +165,61 @@ describe('ZTooltip', () => {
       beschrieben.destroy();
 
       expect(ids()).toEqual(['hinweis']);
+    });
+  });
+
+  // An icon-only button with aria-label and tooltip saying the same word: as a
+  // description a screen reader would read it a second time.
+  describe('text that repeats the accessible name', () => {
+    let benannt: ComponentFixture<BenannterHost>;
+
+    function knopf(id: string): HTMLButtonElement {
+      return benannt.nativeElement.querySelector(`#${id}`);
+    }
+
+    function zeigeAn(id: string): void {
+      knopf(id).dispatchEvent(new Event('mouseenter'));
+      benannt.detectChanges();
+    }
+
+    beforeEach(() => {
+      benannt = TestBed.createComponent(BenannterHost);
+      benannt.detectChanges();
+    });
+
+    it('shows the panel but leaves it out of aria-describedby for an equal aria-label', () => {
+      zeigeAn('label');
+
+      expect(flaeche()?.textContent?.trim()).toBe('Aktualisieren');
+      expect(knopf('label').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('ignores whitespace and case when comparing with the text content', () => {
+      zeigeAn('inhalt');
+
+      expect(flaeche()).not.toBeNull();
+      expect(knopf('inhalt').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('takes the name from aria-labelledby before aria-label and text', () => {
+      zeigeAn('verweis');
+
+      expect(knopf('verweis').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('links the panel once the text says more than the name, and unlinks it again', () => {
+      zeigeAn('label');
+      const panel = flaeche();
+
+      benannt.componentInstance.text.set('Liste neu laden');
+      benannt.detectChanges();
+
+      expect(knopf('label').getAttribute('aria-describedby')).toBe(panel?.id);
+
+      benannt.componentInstance.text.set('aktualisieren');
+      benannt.detectChanges();
+
+      expect(knopf('label').hasAttribute('aria-describedby')).toBe(false);
     });
   });
 

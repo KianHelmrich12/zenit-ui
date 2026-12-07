@@ -46,6 +46,19 @@ test.describe('Skip link and demo navigation', () => {
       /.*/,
     );
   });
+
+  test('every page has a document title named like its navigation link', async ({ page }) => {
+    await seite(page, 'grundlage');
+    await expect(page).toHaveTitle('Grundlage | zenit-ui Demo');
+    const links = page.getByRole('navigation', { name: 'Demo-Seiten' }).getByRole('link');
+    const namen = await links.allInnerTexts();
+    expect(namen.length).toBeGreaterThan(1);
+
+    for (const name of namen.map((n) => n.trim()).reverse()) {
+      await links.getByText(name, { exact: true }).click();
+      await expect(page).toHaveTitle(`${name} | zenit-ui Demo`);
+    }
+  });
 });
 
 test.describe('Loading button on /grundlage', () => {
@@ -203,6 +216,27 @@ test.describe('Dialog on /overlays', () => {
     await expect(bestaetigen).toBeEnabled();
 
     await bestaetigen.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Server löschen: Bestätigt')).toBeVisible();
+  });
+
+  test('Enter in the field confirms only once the server name matches', async ({ page }) => {
+    await seite(page, 'overlays');
+    await ausloeser(page).click();
+
+    const dialog = page.getByRole('dialog');
+    const feld = dialog.getByRole('textbox', {
+      name: 'Gib zur Bestätigung den Servernamen ein',
+    });
+    await expect(feld).toHaveAttribute('autocapitalize', 'off');
+    await expect(feld).toHaveAttribute('spellcheck', 'false');
+
+    await feld.pressSequentially('Tes');
+    await feld.press('Enter');
+    await expect(dialog).toBeVisible();
+
+    await feld.pressSequentially('t');
+    await feld.press('Enter');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Server löschen: Bestätigt')).toBeVisible();
   });
@@ -431,11 +465,11 @@ test.describe('Menu on /overlays', () => {
 test.describe('Tooltip on /rueckmeldung', () => {
   test('keyboard focus shows the tooltip, Escape hides it again', async ({ page }) => {
     await seite(page, 'rueckmeldung');
-    const knopf = page.getByRole('button', { name: 'Aktualisieren' });
+    const knopf = page.getByRole('button', { name: 'Neustart', exact: true });
 
     await knopf.focus();
     const tooltip = page.getByRole('tooltip');
-    await expect(tooltip).toHaveText('Aktualisieren');
+    await expect(tooltip).toHaveText('Beispiel-Server 1 läuft seit 3 Tagen ohne Neustart');
 
     const id = await tooltip.getAttribute('id');
     expect(id).toBeTruthy();
@@ -444,6 +478,21 @@ test.describe('Tooltip on /rueckmeldung', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tooltip')).toHaveCount(0);
     await expect(knopf).not.toHaveAttribute('aria-describedby', /.*/);
+  });
+
+  test('a tooltip that repeats the accessible name is not linked as a description', async ({
+    page,
+  }) => {
+    await seite(page, 'rueckmeldung');
+    const knopf = page.getByRole('button', { name: 'Aktualisieren' });
+
+    await knopf.focus();
+    await expect(page.getByRole('tooltip')).toHaveText('Aktualisieren');
+    // aria-label and tooltip say the same; a screen reader would read it twice.
+    await expect(knopf).not.toHaveAttribute('aria-describedby', /.*/);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
   });
 
   test('hovering shows the tooltip as well', async ({ page }) => {
@@ -584,6 +633,67 @@ test.describe('Forms on /formulare', () => {
   });
 });
 
+test.describe('Windows forced colors', () => {
+  /** Runs in the page: the background colour of the knob of a switch. */
+  const knopf = (el: Element) => getComputedStyle(el, '::after').backgroundColor;
+
+  test('toggle knob and pressed segment stay visible and differ from the rest', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await seite(page, 'formulare');
+
+    const schalter = page.getByRole('switch', { name: 'PvP' });
+    await expect(schalter).toBeChecked();
+    const an = await schalter.evaluate(knopf);
+    await schalter.focus();
+    await page.keyboard.press('Space');
+    await expect(schalter).not.toBeChecked();
+    const aus = await schalter.evaluate(knopf);
+    const grund = await schalter.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(an).not.toBe(aus);
+    expect(aus).not.toBe(grund);
+
+    const gruppe = page.getByRole('group', { name: 'Zeitraum', exact: true });
+    const hintergrund = (el: Element) => getComputedStyle(el).backgroundColor;
+    const gedrueckt = await gruppe.getByRole('button', { pressed: true }).evaluate(hintergrund);
+    const frei = await gruppe.getByRole('button', { pressed: false }).first().evaluate(hintergrund);
+    expect(gedrueckt).not.toBe(frei);
+  });
+
+  test('the active tab keeps an underline that forced colors do not drop', async ({ page }) => {
+    await seite(page, 'navigation');
+    const aktiv = page
+      .getByRole('navigation', { name: 'Hosting' })
+      .getByRole('link', { name: 'Übersicht' });
+    const linie = (el: Element) => getComputedStyle(el).borderBottomWidth;
+    // Normal rendering is untouched: the underline is the box-shadow there.
+    expect(await aktiv.evaluate(linie)).toBe('0px');
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await aktiv.evaluate(linie)).toBe('2px');
+  });
+
+  test('meter fills keep one forced colour in every state, warning and danger included', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await seite(page, 'daten');
+    const farben = (selektor: string) =>
+      page
+        .locator(selektor)
+        .evaluateAll((els) =>
+          els.map((el) => getComputedStyle(el.querySelector('.z-meter__fill')!).backgroundColor),
+        );
+    const normal = await farben('.z-meter:not(.z-meter--warning):not(.z-meter--danger)');
+    const warnung = await farben('.z-meter--warning');
+    const gefahr = await farben('.z-meter--danger');
+    expect(warnung.length).toBeGreaterThan(0);
+    expect(gefahr.length).toBeGreaterThan(0);
+    expect(new Set([...normal, ...warnung, ...gefahr]).size).toBe(1);
+  });
+});
+
 test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {
   test('clicking a tab moves aria-current', async ({ page }) => {
     await seite(page, 'navigation');
@@ -606,10 +716,49 @@ test.describe('Tabs, Sidebar and AppHeader on /navigation', () => {
     await expect(page.getByRole('navigation', { name: 'Minecraft-Panel' })).toBeHidden();
     const auswahl = page.getByRole('combobox', { name: 'Minecraft-Panel' });
     await expect(auswahl).toBeVisible();
+    // The group headings of the list become optgroups; the first group has none.
+    await expect(auswahl.locator('optgroup')).toHaveCount(3);
+    expect(
+      await auswahl.locator('optgroup').evaluateAll((g) => g.map((e) => e.getAttribute('label'))),
+    ).toEqual(['Spiel', 'Betrieb', 'Server']);
+    await expect(auswahl.locator('optgroup[label="Spiel"] option').first()).toHaveText('Spieler');
 
     await expect(page.getByRole('heading', { name: 'Übersicht', level: 3 })).toBeVisible();
     await auswahl.selectOption('Konsole');
     await expect(page.getByRole('heading', { name: 'Konsole', level: 3 })).toBeVisible();
+  });
+
+  test('at 375px the sidebar select goes back to the current page after a choice', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await seite(page, 'navigation');
+
+    const auswahl = page.getByRole('combobox', { name: 'Minecraft-Panel' });
+    await expect(auswahl).toBeVisible();
+    // Turn "Backups" into an action entry: a capturing listener on the button
+    // itself counts the click and stops the demo handler, so active stays on
+    // "Übersicht", as for a button entry that runs a download.
+    const backups = page.locator('z-sidebar .z-side__item', { hasText: 'Backups' });
+    await backups.evaluate((knopf: HTMLElement) => {
+      knopf.dataset['klicks'] = '0';
+      knopf.addEventListener(
+        'click',
+        (ereignis) => {
+          knopf.dataset['klicks'] = String(Number(knopf.dataset['klicks']) + 1);
+          ereignis.stopImmediatePropagation();
+        },
+        { capture: true },
+      );
+    });
+
+    await auswahl.selectOption('Backups');
+    await expect(backups).toHaveAttribute('data-klicks', '1');
+    await expect(auswahl.locator('option:checked')).toHaveText('Übersicht');
+
+    await auswahl.selectOption('Backups');
+    await expect(backups).toHaveAttribute('data-klicks', '2');
+    await expect(auswahl.locator('option:checked')).toHaveText('Übersicht');
   });
 
   test('below 900px the header menu button toggles the navigation', async ({ page }) => {
@@ -716,6 +865,9 @@ test.describe('Pagination on /daten', () => {
     await expect(pager).toContainText('1 bis 25 von 118 Transaktionen');
     await pager.getByRole('button', { name: 'Nächste Seite' }).click();
     await expect(pager).toContainText('26 bis 50 von 118 Transaktionen');
+    // The slash form is hidden from screen readers; the page is spoken in words.
+    await expect(pager.locator('.z-pager__nav .z-mono')).toHaveAttribute('aria-hidden', 'true');
+    await expect(pager.locator('.z-pager__nav .z-visually-hidden')).toHaveText('Seite 2 von 5');
     await pager.getByRole('button', { name: 'Vorherige Seite' }).click();
     await expect(pager).toContainText('1 bis 25 von 118 Transaktionen');
   });
@@ -737,6 +889,34 @@ test.describe('Pagination on /daten', () => {
     await expect(letzte).toContainText('101 bis 118 von 118 Transaktionen');
     await expect(letzte.getByRole('button', { name: 'Nächste Seite' })).toBeDisabled();
     await expect(letzte.getByRole('button', { name: 'Vorherige Seite' })).toBeEnabled();
+  });
+});
+
+test.describe('Sort header on /daten', () => {
+  test('Enter on a header cycles the sort and announces each state', async ({ page }) => {
+    await seite(page, 'daten');
+    const zelle = page.locator('th[zSortHeader="name"]').first();
+    const knopf = zelle.getByRole('button', { name: 'Name' });
+    // The CDK LiveAnnouncer keeps one polite live region at the end of <body>.
+    const ansage = page.locator('.cdk-live-announcer-element');
+
+    // The page opens sorted by name, ascending.
+    await expect(zelle).toHaveAttribute('aria-sort', 'ascending');
+
+    await knopf.focus();
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'descending');
+    await expect(ansage).toHaveText('Name, absteigend sortiert');
+    await expect(knopf).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'none');
+    await expect(ansage).toHaveText('Name, nicht sortiert');
+
+    await page.keyboard.press('Enter');
+    await expect(zelle).toHaveAttribute('aria-sort', 'ascending');
+    await expect(ansage).toHaveText('Name, aufsteigend sortiert');
+    await expect(ansage).toHaveAttribute('aria-live', 'polite');
   });
 });
 

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { komponiert } from '../a11y/ime';
 import { ZButton } from '../button';
 import { injectZLabels } from '../labels';
 
@@ -40,21 +41,30 @@ export interface ZConsoleLine {
  *
  * Renders `<pre class="z-console__log">` with one `<span>` per line (timestamp
  * in `.z-log__time`, the level as `z-log--warn`, `z-log--error` or
- * `z-log--cmd`), the "Zum Ende" button while the log is scrolled up, and a
+ * `z-log--cmd`; `warn` and `error` lines also start with a visually hidden
+ * word from {@link ZLabels.consoleWarn} or {@link ZLabels.consoleError}),
+ * the "Zum Ende" button while the log is scrolled up, and a
  * `<label class="z-console__input">` holding the input. The host carries
  * `z-console`. With an empty {@link lines} the log shows the projected content
  * instead, which is where the empty state belongs.
  *
  * The log follows new lines as long as the view sits at the bottom, with four
  * pixels of slack. Scroll up and it stays put and the button appears; pressing
- * it scrolls back down and moves focus into the input.
+ * it scrolls back down and moves focus into the input, or onto the log while
+ * the input is disabled. The button also goes away once there is nothing left
+ * to jump to, for instance when the lines shrink to fit; if it had the focus,
+ * the focus moves onto the log instead of falling back to the page.
  *
  * Accessibility: the `<pre>` is a `role="log"` tab stop with an `aria-label`, so
  * the log can be scrolled by keyboard; the input is labelled by
  * {@link inputLabel}. `role="log"` implies a polite live region, which
- * {@link announce} turns off by default, see there. Enter emits
+ * {@link announce} turns off by default, see there. A `warn` or `error` line
+ * starts with a visually hidden "Warnung: " or "Fehler: ", so the level is
+ * read out and not only shown as a colour. Enter emits
  * {@link command}, Arrow Up and Arrow Down walk the commands of this session and
- * suppress the browser's caret movement.
+ * suppress the browser's caret movement. What was typed but not sent is kept
+ * as a draft and comes back after the newest command. While an input method
+ * (IME) is composing, Enter and the arrows belong to it and do nothing here.
  *
  * @example
  * ```html
@@ -74,15 +84,18 @@ export interface ZConsoleLine {
       [attr.aria-live]="announce() ? 'polite' : 'off'"
       [attr.aria-label]="logText()"
       (scroll)="aufScroll()"
-    >@for (zeile of lines(); track $index; let letzte = $last) {<span
+    >@for (zeile of lines(); track zeile; let letzte = $last) {<span
         [class.z-log--warn]="zeile.level === 'warn'"
         [class.z-log--error]="zeile.level === 'error'"
         [class.z-log--cmd]="zeile.level === 'cmd'"
-      ><span class="z-log__time">{{ zeile.time }}</span> {{ zeile.text
+      >@if (stufenWort(zeile.level); as wort) {<span class="z-visually-hidden">{{ wort }}: </span>}<span
+          class="z-log__time"
+          >{{ zeile.time }}</span
+        > {{ zeile.text
       }}{{ letzte ? '' : umbruch }}</span>} @empty {<ng-content />}</pre>
     @if (!amEnde()) {
       <div class="z-console__end">
-        <button type="button" zBtn="secondary" size="sm" (click)="zumEnde()">
+        <button #ende type="button" zBtn="secondary" size="sm" (click)="zumEnde()">
           {{ endeText() }}
         </button>
       </div>
@@ -94,7 +107,7 @@ export interface ZConsoleLine {
         [attr.aria-label]="feldText()"
         [placeholder]="placeholder()"
         [disabled]="disabled()"
-        (keydown.enter)="senden()"
+        (keydown.enter)="senden($event)"
         (keydown.arrowup)="verlauf($event, -1)"
         (keydown.arrowdown)="verlauf($event, 1)"
     /></label>`,
@@ -171,6 +184,14 @@ export class ZConsole {
   protected readonly feldText = computed(() => this.inputLabel() ?? this.labels.consoleInput);
   protected readonly endeText = computed(() => this.endLabel() ?? this.labels.consoleJumpToEnd);
 
+  /** Visually hidden word for `warn` and `error`, empty for the other levels. */
+  protected stufenWort(stufe: ZConsoleLevel | undefined): string {
+    if (stufe === 'warn') {
+      return this.labels.consoleWarn;
+    }
+    return stufe === 'error' ? this.labels.consoleError : '';
+  }
+
   /**
    * Emits the entered command on Enter, trimmed and never empty. The input is
    * cleared right away; echoing the command as a `cmd` line is the caller's
@@ -186,10 +207,15 @@ export class ZConsole {
 
   private readonly logEl = viewChild.required<ElementRef<HTMLElement>>('log');
   private readonly feldEl = viewChild.required<ElementRef<HTMLInputElement>>('feld');
+  private readonly endeEl = viewChild('ende', { read: ElementRef<HTMLButtonElement> });
 
-  /** Commands of this session, `zeiger` points at the entry currently recalled. */
+  /**
+   * Commands of this session, `zeiger` points at the entry currently recalled;
+   * `bisher.length` is the draft, the text typed but not sent, kept in `entwurf`.
+   */
   private readonly bisher: string[] = [];
   private zeiger = 0;
+  private entwurf = '';
 
   constructor() {
     // Angular's docs forbid reading layout in the write phase, so the height
@@ -197,12 +223,20 @@ export class ZConsole {
     afterRenderEffect({
       earlyRead: () => {
         this.lines();
-        return this.amEnde() ? this.logEl().nativeElement.scrollHeight : undefined;
+        const el = this.logEl().nativeElement;
+        if (this.amEnde()) {
+          return { hoehe: el.scrollHeight, nichtsMehr: false };
+        }
+        // Scrolled up, but the log may have shrunk below its own height, and
+        // a shrinking log does not always fire a scroll event.
+        return { hoehe: undefined, nichtsMehr: el.scrollHeight - el.clientHeight <= 4 };
       },
-      write: (hoehe) => {
-        const ziel = hoehe();
-        if (ziel !== undefined) {
-          this.logEl().nativeElement.scrollTop = ziel;
+      write: (messung) => {
+        const { hoehe, nichtsMehr } = messung();
+        if (hoehe !== undefined) {
+          this.logEl().nativeElement.scrollTop = hoehe;
+        } else if (nichtsMehr) {
+          this.endeErreicht();
         }
       },
     });
@@ -211,17 +245,42 @@ export class ZConsole {
   /** Four pixels of slack, because zoom and subpixels never hit the bottom exactly. */
   protected aufScroll(): void {
     const el = this.logEl().nativeElement;
-    this.amEnde.set(el.scrollHeight - el.scrollTop - el.clientHeight <= 4);
+    if (el.scrollHeight - el.scrollTop - el.clientHeight <= 4) {
+      this.endeErreicht();
+    } else {
+      this.amEnde.set(false);
+    }
   }
 
   protected zumEnde(): void {
     const el = this.logEl().nativeElement;
     el.scrollTop = el.scrollHeight;
     this.amEnde.set(true);
-    this.feldEl().nativeElement.focus();
+    // A disabled input cannot take the focus, which would leave it on the
+    // button that is about to disappear.
+    if (this.disabled()) {
+      el.focus();
+    } else {
+      this.feldEl().nativeElement.focus();
+    }
   }
 
-  protected senden(): void {
+  /**
+   * Hides the end button without a click. Should it hold the focus, the focus
+   * moves onto the log first, since a removed element hands it to `<body>`.
+   */
+  private endeErreicht(): void {
+    const knopf = this.endeEl()?.nativeElement;
+    if (knopf && knopf.ownerDocument.activeElement === knopf) {
+      this.logEl().nativeElement.focus();
+    }
+    this.amEnde.set(true);
+  }
+
+  protected senden(ereignis: Event): void {
+    if (komponiert(ereignis)) {
+      return;
+    }
     const el = this.feldEl().nativeElement;
     const text = el.value.trim();
     if (!text) {
@@ -229,17 +288,22 @@ export class ZConsole {
     }
     this.bisher.push(text);
     this.zeiger = this.bisher.length;
+    this.entwurf = '';
     el.value = '';
     this.command.emit(text);
   }
 
   /** `richtung` is -1 for Arrow Up and 1 for Arrow Down. */
   protected verlauf(ereignis: Event, richtung: number): void {
-    if (!this.bisher.length) {
+    if (!this.bisher.length || komponiert(ereignis)) {
       return;
     }
     ereignis.preventDefault();
+    const el = this.feldEl().nativeElement;
+    if (this.zeiger === this.bisher.length) {
+      this.entwurf = el.value;
+    }
     this.zeiger = Math.min(Math.max(this.zeiger + richtung, 0), this.bisher.length);
-    this.feldEl().nativeElement.value = this.bisher[this.zeiger] ?? '';
+    el.value = this.bisher[this.zeiger] ?? this.entwurf;
   }
 }

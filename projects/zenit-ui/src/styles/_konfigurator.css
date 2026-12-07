@@ -187,6 +187,13 @@ z-option-group, z-combobox, z-wizard-step, z-included-list, z-disclosure, z-inpu
    "relative" here would take its place away. */
 .z-option > span { position: relative; }
 
+/* Addition to the reference: an invalid group (aria-invalid on its radios,
+   written only while invalid and touched) frames its unchecked cards in
+   danger, as .z-input[aria-invalid="true"] does for a field. The checked card
+   keeps its accent frame. The error sentence below the group says the rest;
+   the colour never stands alone. Without aria-invalid nothing changes. */
+.z-option:has(input[aria-invalid="true"]:not(:checked)) { border-color: var(--danger); }
+
 /* Addition to the reference: a badge sits space-3 above its card and would
    cover the last pixels of the legend hint at narrow widths, where the first
    row starts right under it. Only a group that has badges pays for the room. */

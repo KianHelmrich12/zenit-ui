@@ -1008,7 +1008,8 @@ test.describe('Lädt und Fehler', () => {
   // comparison would pass by construction.
   for (const breite of [1440, 375]) {
     test(`skeleton tile has the box of a game tile at ${breite}px`, async ({ page }) => {
-      await seiteOeffnen(page, 'werkzeuge', breite);
+      await page.setViewportSize({ width: breite, height: 900 });
+      await seiteOeffnen(page, 'werkzeuge');
       const laden = page.getByRole('group', { name: 'Spiele werden geladen' });
       await expect(laden).toHaveAttribute('aria-busy', 'true');
 

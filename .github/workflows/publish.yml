@@ -11,6 +11,10 @@
 # and the release this workflow creates itself come from GITHUB_TOKEN and
 # therefore start no second run.
 #
+# The package is published with npm provenance (--provenance, id-token:
+# write); repository.url in projects/zenit-ui/package.json has to name this
+# repository, otherwise npm refuses the upload.
+#
 # Secret: NPM_TOKEN (npm automation or granular token with publish rights on
 # the scope @zenit-hosting). The package carries publishConfig.access=public.
 #
@@ -41,6 +45,9 @@ on:
 permissions:
   # Tag und GitHub-Release anlegen.
   contents: write
+  # npm provenance: npm signs the package with the OIDC identity of this run,
+  # and npmjs.org shows which commit and workflow built it.
+  id-token: write
 
 concurrency:
   group: npm-publish
@@ -58,6 +65,8 @@ jobs:
     outputs:
       publish: ${{ steps.check.outputs.publish }}
       version: ${{ steps.check.outputs.version }}
+      # latest, next or wartung: a version below the current latest never takes latest.
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -92,12 +101,21 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
+      # The static checks of the CI job 'checks', so that a tag or a manual run
+      # on a commit that never went through CI cannot publish with a README
+      # table, a guide or a link out of step. tools/workflows.spec.mjs keeps
+      # this list in step with ci.yml.
+      - run: npm run check:agents
       - run: npm run lint
       - run: npm run lint:css
       - run: npm run format:check
       - run: npm run check:themes
       - run: npm run check:snippets
       - run: npm run check:order
+      - run: npm run check:docs
+      - run: npm run check:links
+      - run: npm run check:readme
+      - run: npm run test:tools
 
       # Library, llms texts and the compiled schematics that `ng add` needs.
       - run: npm run build:lib
@@ -124,13 +142,13 @@ jobs:
           npm pack ./dist/zenit-ui --pack-destination pack
           node tools/check-pack.mjs pack/*.tgz
 
+      # The dist-tag comes from check-release: next for a prerelease, latest only above the
+      # current latest, wartung for a lower version (a hotfix of an older line).
       - name: Veröffentlichen
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          VERSION="$(node -p "require('./projects/zenit-ui/package.json').version")"
-          case "$VERSION" in *-*) TAG=next ;; *) TAG=latest ;; esac
-          npm publish ./pack/*.tgz --access public --tag "$TAG"
+          DIST_TAG: ${{ needs.pruefen.outputs.tag }}
+        run: npm publish ./pack/*.tgz --access public --tag "$DIST_TAG" --provenance
 
       # Tag und GitHub-Release mit dem CHANGELOG-Abschnitt. Gibt es das Release schon (von Hand
       # im Browser angelegt), bleibt es, wie es ist.
@@ -138,6 +156,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.pruefen.outputs.version }}
+          DIST_TAG: ${{ needs.pruefen.outputs.tag }}
         run: |
           node tools/release-notes.mjs "$VERSION" > release-notes.md
           if gh release view "v$VERSION" >/dev/null 2>&1; then
@@ -145,4 +164,6 @@ jobs:
             exit 0
           fi
           case "$VERSION" in *-*) PRE=--prerelease ;; *) PRE= ;; esac
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "zenit-ui $VERSION" --notes-file release-notes.md $PRE
+          # Only the version that took npm latest becomes the GitHub "Latest" release.
+          if [ "$DIST_TAG" = latest ]; then LATEST=--latest; else LATEST=--latest=false; fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "zenit-ui $VERSION" --notes-file release-notes.md $PRE $LATEST

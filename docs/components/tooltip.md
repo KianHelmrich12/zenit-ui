@@ -105,6 +105,12 @@ scroll that brought the trigger into view for example, changes nothing.
   of the time. Whatever the trigger already carries there stays, the hint and the error that a
   `z-field` links to its control for example, and it stays even when the field rewrites the
   attribute while the panel stands.
+- A text that only repeats the accessible name of the trigger is not linked at all. On an icon-only
+  button with `aria-label="Aktualisieren"` and `zTooltip="Aktualisieren"` the panel still appears,
+  but a screen reader reads "Aktualisieren" once instead of twice. The name is taken from
+  `aria-labelledby`, else `aria-label`, else the text content of the trigger; whitespace and case
+  do not count. Once the text says more than the name, the link is set again, also while the panel
+  stands.
 - The panel appears on pointer **and** on focus, so it is reachable with the keyboard.
 - Escape closes it, and only it: the key stops at the tooltip, so a dialog behind it takes a second
   Escape (WAI-ARIA Practices). Without an open panel the key belongs to whatever is below. One

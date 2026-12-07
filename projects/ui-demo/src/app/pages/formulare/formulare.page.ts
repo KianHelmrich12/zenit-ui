@@ -146,7 +146,11 @@ import {
           description="PaperMC wird beim nächsten Neustart aktualisiert."
           titleId="set-update"
         >
-          <z-toggle [formField]="bestellung.autoUpdate" ariaLabelledby="set-update" />
+          <z-toggle
+            [formField]="bestellung.autoUpdate"
+            ariaLabelledby="set-update"
+            ariaDescribedby="set-update-description"
+          />
         </z-setting>
         <z-setting
           title="Vorabversionen"
@@ -154,7 +158,11 @@ import {
           description="Nur zusammen mit automatischen Updates."
           titleId="set-vorab"
         >
-          <z-toggle [formField]="bestellung.vorabversionen" ariaLabelledby="set-vorab" />
+          <z-toggle
+            [formField]="bestellung.vorabversionen"
+            ariaLabelledby="set-vorab"
+            ariaDescribedby="set-vorab-description"
+          />
         </z-setting>
       </z-panel>
 
@@ -172,7 +180,11 @@ import {
           description="Spieler können sich gegenseitig angreifen."
           titleId="set-pvp"
         >
-          <z-toggle [(checked)]="pvp" ariaLabelledby="set-pvp" />
+          <z-toggle
+            [(checked)]="pvp"
+            ariaLabelledby="set-pvp"
+            ariaDescribedby="set-pvp-description"
+          />
         </z-setting>
         <z-setting
           title="Hardcore"
@@ -180,14 +192,22 @@ import {
           description="Bann bei Tod, Schwierigkeit fest auf schwer."
           titleId="set-hardcore"
         >
-          <z-toggle [(ngModel)]="hardcore" ariaLabelledby="set-hardcore" />
+          <z-toggle
+            [(ngModel)]="hardcore"
+            ariaLabelledby="set-hardcore"
+            ariaDescribedby="set-hardcore-description"
+          />
         </z-setting>
         <z-setting
           title="Whitelist"
           description="Greift nach dem nächsten Neustart."
           titleId="set-whitelist"
         >
-          <z-toggle disabled ariaLabelledby="set-whitelist" />
+          <z-toggle
+            disabled
+            ariaLabelledby="set-whitelist"
+            ariaDescribedby="set-whitelist-description"
+          />
         </z-setting>
         <z-setting
           title="Backup jede Nacht"
@@ -195,7 +215,11 @@ import {
           description="Ein Backup um 04:00, 7 Tage Aufbewahrung."
           titleId="set-backup"
         >
-          <z-toggle [formControl]="nachtBackup" ariaLabelledby="set-backup" />
+          <z-toggle
+            [formControl]="nachtBackup"
+            ariaLabelledby="set-backup"
+            ariaDescribedby="set-backup-description"
+          />
         </z-setting>
         <z-setting
           title="Fernsteuerung"
@@ -203,7 +227,11 @@ import {
           description="Konsole über Port 25575 von außen."
           titleId="set-fern"
         >
-          <z-toggle [formControl]="fernsteuerung" ariaLabelledby="set-fern" />
+          <z-toggle
+            [formControl]="fernsteuerung"
+            ariaLabelledby="set-fern"
+            ariaDescribedby="set-fern-description"
+          />
         </z-setting>
       </z-panel>
 

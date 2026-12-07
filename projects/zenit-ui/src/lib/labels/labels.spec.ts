@@ -117,6 +117,15 @@ describe('Z_LABELS', () => {
     expect(Z_LABELS_EN.sliderIncrease).toBe('Increase');
   });
 
+  it('names the column in the sort announcements, in both languages', () => {
+    expect(Z_LABELS_DE.sortAscending('Name')).toBe('Name, aufsteigend sortiert');
+    expect(Z_LABELS_DE.sortDescending('Name')).toBe('Name, absteigend sortiert');
+    expect(Z_LABELS_DE.sortNone('Name')).toBe('Name, nicht sortiert');
+    expect(Z_LABELS_EN.sortAscending('Name')).toBe('Name, sorted ascending');
+    expect(Z_LABELS_EN.sortDescending('Name')).toBe('Name, sorted descending');
+    expect(Z_LABELS_EN.sortNone('Name')).toBe('Name, not sorted');
+  });
+
   it('holds the page size label of the pager, in both languages', () => {
     expect(Z_LABELS_DE.paginationPageSize).toBe('Einträge pro Seite');
     expect(Z_LABELS_EN.paginationPageSize).toBe('Items per page');

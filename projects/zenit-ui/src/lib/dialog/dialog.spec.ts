@@ -204,6 +204,62 @@ describe('ZDialog', () => {
       expect(ergebnisse).toEqual([true]);
     });
 
+    it('turns off autocapitalisation, autocorrection, autocomplete and spellcheck', () => {
+      bestaetige({ requireText: 'mc-survival' });
+      const feld = eingabe() as HTMLInputElement;
+
+      expect(feld.getAttribute('autocapitalize')).toBe('off');
+      expect(feld.getAttribute('autocomplete')).toBe('off');
+      expect(feld.getAttribute('autocorrect')).toBe('off');
+      expect(feld.getAttribute('spellcheck')).toBe('false');
+    });
+
+    function druecke(init: KeyboardEventInit = {}): KeyboardEvent {
+      const ereignis = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      eingabe()?.dispatchEvent(ereignis);
+      TestBed.tick();
+      return ereignis;
+    }
+
+    it('keeps the dialog open on Enter while the text does not match', () => {
+      bestaetige({ requireText: 'Test' });
+
+      tippe('Tes');
+      druecke();
+
+      expect(ergebnisse).toEqual([]);
+      expect(container()).not.toBeNull();
+    });
+
+    it('emits true on Enter once the text matches', () => {
+      bestaetige({ requireText: 'Test' });
+
+      tippe('Test');
+      const ereignis = druecke();
+
+      expect(ergebnisse).toEqual([true]);
+      expect(abgeschlossen).toBe(1);
+      expect(ereignis.defaultPrevented).toBe(true);
+      expect(container()).toBeNull();
+    });
+
+    it('ignores Enter that ends an IME composition', () => {
+      bestaetige({ requireText: 'Test' });
+
+      tippe('Test');
+      druecke({ isComposing: true });
+      // Older Safari versions send keyCode 229 with isComposing already false.
+      druecke({ keyCode: 229 });
+
+      expect(ergebnisse).toEqual([]);
+      expect(container()).not.toBeNull();
+    });
+
     it('shows requireLabel as a visible label connected to the input', () => {
       bestaetige({
         requireText: 'Test',

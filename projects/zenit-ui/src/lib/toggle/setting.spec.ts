@@ -9,9 +9,13 @@ import { ZToggle } from './toggle';
     title="Automatischer Neustart"
     [key]="schluessel()"
     [description]="wirkung()"
-    titleId="neustart-titel"
+    [titleId]="titelId()"
   >
-    <z-toggle [(checked)]="an" ariaLabelledby="neustart-titel" />
+    <z-toggle
+      [(checked)]="an"
+      ariaLabelledby="neustart-titel"
+      ariaDescribedby="neustart-titel-description"
+    />
   </z-setting>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -19,6 +23,19 @@ class SettingHost {
   readonly an = signal(false);
   readonly schluessel = signal('auto_restart');
   readonly wirkung = signal('Startet den Server nach einem Absturz neu.');
+  readonly titelId = signal('neustart-titel');
+}
+
+@Component({
+  imports: [ZSetting, ZToggle],
+  template: `<z-setting title="PvP" key="pvp" [description]="wirkung()">
+    <z-toggle [(checked)]="pvp" />
+  </z-setting>`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class OhneIdsHost {
+  readonly pvp = signal(false);
+  readonly wirkung = signal('Spieler können sich gegenseitig angreifen.');
 }
 
 describe('ZSetting', () => {
@@ -77,5 +94,74 @@ describe('ZSetting', () => {
     expect(zeile.querySelector('.z-setting__title')?.getAttribute('id')).toBe(
       schalter?.getAttribute('aria-labelledby'),
     );
+  });
+
+  it('gives the description the id <titleId>-description for ariaDescribedby', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.detectChanges();
+    const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+    const beschreibung = zeile.querySelector('.z-muted');
+    const schalter = zeile.querySelector('z-toggle input');
+
+    expect(beschreibung?.getAttribute('id')).toBe('neustart-titel-description');
+    expect(schalter?.getAttribute('aria-describedby')).toBe('neustart-titel-description');
+  });
+
+  it('generates a title id and derives the description id from it without titleId', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.componentInstance.titelId.set('');
+    fixture.detectChanges();
+    const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+    const id = zeile.querySelector('.z-setting__title')?.getAttribute('id');
+
+    expect(id).toMatch(/^z-setting-\d+$/);
+    expect(zeile.querySelector('.z-muted')?.getAttribute('id')).toBe(`${id}-description`);
+  });
+
+  it('generates a different title id for every row', () => {
+    const erste = TestBed.createComponent(SettingHost);
+    const zweite = TestBed.createComponent(SettingHost);
+    erste.componentInstance.titelId.set('');
+    zweite.componentInstance.titelId.set('');
+    erste.detectChanges();
+    zweite.detectChanges();
+    const id = (f: typeof erste) =>
+      f.nativeElement.querySelector('.z-setting__title')?.getAttribute('id');
+
+    expect(id(erste)).not.toBe(id(zweite));
+  });
+
+  it('renders no description element, and so no id, without a description', () => {
+    const fixture = TestBed.createComponent(SettingHost);
+    fixture.componentInstance.wirkung.set('');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#neustart-titel-description')).toBeNull();
+  });
+
+  describe('without any ids, as in the specification snippet', () => {
+    it('names the toggle by the title and describes it by the description', () => {
+      const fixture = TestBed.createComponent(OhneIdsHost);
+      fixture.detectChanges();
+      const zeile: HTMLElement = fixture.nativeElement.querySelector('z-setting');
+      const titel = zeile.querySelector('.z-setting__title');
+      const beschreibung = zeile.querySelector('.z-muted');
+      const schalter = zeile.querySelector('z-toggle input');
+
+      expect(titel?.id).toBeTruthy();
+      expect(schalter?.getAttribute('aria-labelledby')).toBe(titel?.id);
+      expect(beschreibung?.id).toBe(`${titel?.id}-description`);
+      expect(schalter?.getAttribute('aria-describedby')).toBe(beschreibung?.id);
+    });
+
+    it('drops aria-describedby when the description goes away', () => {
+      const fixture = TestBed.createComponent(OhneIdsHost);
+      fixture.componentInstance.wirkung.set('');
+      fixture.detectChanges();
+      const schalter = fixture.nativeElement.querySelector('z-toggle input');
+
+      expect(schalter.hasAttribute('aria-describedby')).toBe(false);
+      expect(schalter.hasAttribute('aria-labelledby')).toBe(true);
+    });
   });
 });
