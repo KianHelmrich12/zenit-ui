@@ -277,7 +277,7 @@ export function checkAll(files, check) {
  * JavaScript entry, which node starts directly on every platform, so paths
  * with spaces stay one argument and Node 24 prints no DEP0190 warning. Called
  * outside npm, it falls back to `npm`, which needs a shell only on Windows
- * (npm.cmd); there every argument is quoted.
+ * (npm.cmd); there every argument is put in double quotes.
  */
 function npm(args) {
   const options = { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] };
@@ -286,7 +286,12 @@ function npm(args) {
     return spawnSync(process.execPath, [cli, ...args], options);
   }
   if (process.platform === 'win32') {
-    const quoted = args.map((a) => `"${a.replace(/"/g, '\\"')}"`).join(' ');
+    // Windows paths cannot contain a double quote, so plain quoting is enough;
+    // anything else is refused instead of being escaped half-way.
+    if (args.some((a) => a.includes('"'))) {
+      throw new Error('check-pack: an npm argument contains a double quote');
+    }
+    const quoted = args.map((a) => `"${a}"`).join(' ');
     return spawnSync(`npm ${quoted}`, { ...options, shell: true });
   }
   return spawnSync('npm', args, options);
