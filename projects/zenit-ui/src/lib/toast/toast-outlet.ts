@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
 import { ZButton } from '../button';
 import { ZIcon } from '../icon';
 import { injectZLabels } from '../labels';
@@ -39,6 +46,15 @@ import { ZToast, ZToastItem } from './toast';
  * While the pointer is over a toast or the focus is inside it, its timer is
  * paused, and it restarts with the time that was left once both have gone
  * (WCAG 2.2.1). A toast with `duration: 0` has no timer and stays as it is.
+ * A paused toast is not closed to make room for a new one.
+ *
+ * When the close button or the action is used from the keyboard while the
+ * focus is inside the toast, the focus does not fall back to `<body>` (WCAG
+ * 2.4.3): it moves to the close button of the next toast in the visual order,
+ * else of the previous one, else back to the element that had the focus before
+ * it entered the outlet, if that is still in the document. A pointer click
+ * leaves the focus to the browser, so the next toast is not paused by it, and
+ * an action that moves the focus itself keeps that focus.
  *
  * Both regions are `display: contents`, so the toasts stay the grid items of
  * `.z-toast-outlet`; the `order` bound per toast keeps the visual sequence of
@@ -87,7 +103,7 @@ import { ZToast, ZToastItem } from './toast';
               <span>{{ toast.text }}</span>
             }
             @if (toast.actionLabel) {
-              <button type="button" class="z-toast__action" (click)="aufAktion(toast)">
+              <button type="button" class="z-toast__action" (click)="aufAktion(toast, $event)">
                 {{ toast.actionLabel }}
               </button>
             }
@@ -98,7 +114,7 @@ import { ZToast, ZToastItem } from './toast';
               type="button"
               class="z-toast__close"
               [attr.aria-label]="schliessenText()"
-              (click)="dienst.dismiss(toast.id)"
+              (click)="schliessen(toast.id, $event)"
             >
               <z-icon name="close" size="sm" />
             </button>
@@ -107,7 +123,7 @@ import { ZToast, ZToastItem } from './toast';
       </div>
     }
   `,
-  host: { class: 'z-toast-outlet' },
+  host: { class: 'z-toast-outlet', '(focusin)': 'fokusInsOutlet($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZToastOutlet {
@@ -205,8 +221,58 @@ export class ZToastOutlet {
     }
   }
 
-  protected aufAktion(toast: ZToastItem): void {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The element that had the focus before it moved into the outlet. */
+  private vorherFokus: HTMLElement | null = null;
+
+  /** Remembers where the focus came from when it enters the outlet from outside. */
+  protected fokusInsOutlet(event: FocusEvent): void {
+    const herkunft = event.relatedTarget;
+    if (herkunft instanceof Node && this.host.nativeElement.contains(herkunft)) {
+      return;
+    }
+    this.vorherFokus = herkunft instanceof HTMLElement ? herkunft : null;
+  }
+
+  protected schliessen(id: number, event: Event): void {
+    this.fokusWeitergeben(event);
+    this.dienst.dismiss(id);
+  }
+
+  protected aufAktion(toast: ZToastItem, event: Event): void {
     toast.action?.();
+    this.fokusWeitergeben(event);
     this.dienst.dismiss(toast.id);
+  }
+
+  /**
+   * Moves the focus out of a toast that is about to close, while the toast
+   * and its neighbours are still in the dom. Only when the focus is inside that
+   * toast and the click did not come from a pointer (`detail` 0 for Enter,
+   * Space and assistive technology).
+   */
+  private fokusWeitergeben(event: Event): void {
+    if (event instanceof MouseEvent && event.detail > 0) {
+      return;
+    }
+    const knopf = event.currentTarget;
+    const toast = knopf instanceof Element ? knopf.closest('.z-toast') : null;
+    const aktiv = this.host.nativeElement.ownerDocument.activeElement;
+    if (!toast || !aktiv || !toast.contains(aktiv)) {
+      return;
+    }
+    // The visual order is the `order` of each toast, not the dom order of
+    // the two live regions.
+    const alle = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('.z-toast')).sort(
+      (a, b) => Number(a.style.order) - Number(b.style.order),
+    );
+    const stelle = alle.indexOf(toast as HTMLElement);
+    const nachbar = alle[stelle + 1] ?? alle[stelle - 1];
+    const ziel =
+      nachbar?.querySelector<HTMLElement>('.z-toast__close') ??
+      (this.vorherFokus?.isConnected && !this.host.nativeElement.contains(this.vorherFokus)
+        ? this.vorherFokus
+        : null);
+    ziel?.focus();
   }
 }

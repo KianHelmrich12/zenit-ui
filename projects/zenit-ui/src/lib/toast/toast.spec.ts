@@ -227,6 +227,32 @@ describe('ZToast', () => {
     ]);
   });
 
+  it('never pushes out a paused toast, the oldest running one gives way instead', () => {
+    const eins = dienst.show('Eins');
+    dienst.show('Zwei');
+    dienst.show('Drei');
+    dienst.pausiere(eins);
+    dienst.show('Vier');
+
+    expect(dienst.toasts().map((toast) => toast.text)).toEqual(['Eins', 'Drei', 'Vier']);
+  });
+
+  it('lets a toast wait while every visible one is paused or standing', () => {
+    const eins = dienst.show('Eins');
+    const zwei = dienst.show('Zwei');
+    dienst.error('Drei');
+    dienst.pausiere(eins);
+    dienst.pausiere(zwei);
+    dienst.show('Vier');
+
+    expect(dienst.toasts().map((toast) => toast.text)).toEqual(['Eins', 'Zwei', 'Drei']);
+
+    dienst.setzeFort(eins);
+    vi.advanceTimersByTime(5000);
+
+    expect(dienst.toasts().map((toast) => toast.text)).toEqual(['Zwei', 'Drei', 'Vier']);
+  });
+
   it('counts a toast with an action as standing although it has a timer', () => {
     dienst.show('Neue Version verfügbar', { actionLabel: 'Aktualisieren' });
     dienst.show('Eins');

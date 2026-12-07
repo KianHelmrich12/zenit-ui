@@ -425,4 +425,96 @@ describe('ZToastOutlet', () => {
       expect(vi.getTimerCount()).toBe(0);
     });
   });
+
+  describe('focus on close', () => {
+    function schliessen(toast: HTMLElement): HTMLElement {
+      return toast.querySelector('.z-toast__close') as HTMLElement;
+    }
+
+    afterEach(() => {
+      dienst.dismiss();
+      document.querySelectorAll('[data-test-ausloeser]').forEach((el) => el.remove());
+    });
+
+    it('moves the focus to the close button of the next toast in the visual order', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.error('Zwei');
+        dienst.show('Drei', { duration: 0 });
+      });
+      const [eins, zwei] = toasts().sort((a, b) => Number(a.style.order) - Number(b.style.order));
+      schliessen(eins).focus();
+
+      schliessen(eins).click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(2);
+      expect(document.activeElement).toBe(schliessen(zwei));
+    });
+
+    it('moves the focus to the previous toast when the last one closes', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Zwei', { duration: 0 });
+      });
+      const [eins, zwei] = toasts();
+      schliessen(zwei).focus();
+
+      schliessen(zwei).click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(schliessen(eins));
+    });
+
+    it('returns the focus to where it came from when the last toast closes', () => {
+      const ausloeser = document.createElement('button');
+      ausloeser.setAttribute('data-test-ausloeser', '');
+      document.body.appendChild(ausloeser);
+      zeige(() => dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: () => {} }));
+      ausloeser.focus();
+      const aktion = toasts()[0].querySelector('.z-toast__action') as HTMLElement;
+      aktion.focus();
+
+      aktion.click();
+      fixture.detectChanges();
+
+      expect(toasts()).toHaveLength(0);
+      expect(document.activeElement).toBe(ausloeser);
+    });
+
+    it('keeps the focus an action has moved itself', () => {
+      const ziel = document.createElement('button');
+      ziel.setAttribute('data-test-ausloeser', '');
+      document.body.appendChild(ziel);
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Server gelöscht', { actionLabel: 'Rückgängig', action: () => ziel.focus() });
+      });
+      const aktion = toasts()[1].querySelector('.z-toast__action') as HTMLElement;
+      aktion.focus();
+
+      aktion.click();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(ziel);
+    });
+
+    it('leaves the focus alone on a pointer click and when it was not in the toast', () => {
+      zeige(() => {
+        dienst.show('Eins', { duration: 0 });
+        dienst.show('Zwei', { duration: 0 });
+        dienst.show('Drei', { duration: 0 });
+      });
+      const [eins, zwei, drei] = toasts();
+      schliessen(eins).focus();
+      schliessen(eins).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      fixture.detectChanges();
+      expect(document.activeElement).not.toBe(schliessen(zwei));
+
+      schliessen(drei).click();
+      fixture.detectChanges();
+      expect(toasts()).toEqual([zwei]);
+      expect(document.activeElement).not.toBe(schliessen(zwei));
+    });
+  });
 });

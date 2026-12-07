@@ -75,8 +75,9 @@ make room, in either mode: it holds something the customer still has to read or 
 verfügbar" with "Aktualisieren" for example.
 
 - `'replace'`, the default: a fourth toast closes the oldest visible toast that is not standing,
-  exactly as before for timed toasts without an action. Only when every visible toast is standing
-  does the new one wait. One new toast frees at most one place, and only a visible toast gives way:
+  exactly as before for timed toasts without an action. A toast the pointer is over or the focus is
+  inside is paused and does not give way either. Only when every visible toast is standing or
+  paused does the new one wait. One new toast frees at most one place, and only a visible toast gives way:
   a waiting toast is never dropped, it moves in before the newer ones.
 - `'queue'`: nothing is closed early. A toast beyond `maxVisible` waits and moves in, oldest first,
   as soon as a place is free.
@@ -222,6 +223,14 @@ gone.
   focus inside it pauses its timer. Moving the focus from the action to the close button keeps the
   pause; leaving the toast with both pointer and focus restarts the timer with the remaining time,
   not the full duration. A toast with `duration: 0` has no timer and stays until it is closed.
+- A paused toast is never closed to make room for a new one, so a toast someone reads or has
+  focused cannot vanish under the pointer or take the focus with it.
+- Closing a toast from the keyboard keeps the focus in the outlet (WCAG 2.4.3): when the close
+  button or the action is used while the focus is inside the toast, the focus moves to the close
+  button of the next toast in the visual order, else of the previous one. When no toast is left, it
+  goes back to the element that had it before it entered the outlet, if that is still on the page.
+  An action that moves the focus itself keeps that focus, and a pointer click leaves the focus to
+  the browser, so the next toast is not paused by it.
 - The outlet itself does not take pointer events; only the toasts inside it do, so the area next to
   them stays clickable.
 - The text is one sentence without a full stop, in the past participle

@@ -97,10 +97,11 @@ export interface ZToastConfig {
   readonly maxVisible?: number;
   /**
    * What a new toast does while {@link maxVisible} toasts are visible.
-   * `'replace'` closes the oldest toast that is not standing and waits only
-   * when every visible toast is standing. `'queue'` never closes one: the new
-   * toast waits until a place is free. Standing means `duration: 0` or an
-   * action; such a toast is never closed to make room, in either mode.
+   * `'replace'` closes the oldest toast that is not standing and not paused
+   * (pointer over it or focus inside) and waits only when every visible toast
+   * is one of those. `'queue'` never closes one: the new toast waits until a
+   * place is free. Standing means `duration: 0` or an action; such a toast is
+   * never closed to make room, in either mode.
    *
    * @default 'replace'
    */
@@ -361,13 +362,15 @@ export class ZToast {
    * waits. One and not a loop: a loop would also close the toast that just
    * moved in, and every further one after it, so a waiting toast could vanish
    * without ever having been in `toasts`. Only visible toasts give way; a
-   * waiting one is never dropped.
+   * waiting one is never dropped. A paused toast, one the pointer is over or
+   * the focus is inside, does not give way either: while only standing or
+   * paused toasts are visible, the new toast waits.
    */
   private platzMachen(): void {
     if (this.warteschlange.length === 0 || this.liste().length < this.hoechstens) {
       return;
     }
-    const aeltester = this.liste().find((t) => !this.stehend.has(t.id));
+    const aeltester = this.liste().find((t) => !this.stehend.has(t.id) && !this.pausiert.has(t.id));
     if (aeltester) {
       this.dismiss(aeltester.id);
     }
