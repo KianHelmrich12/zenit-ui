@@ -63,7 +63,13 @@ const CDK_OVERLAY = '@angular/cdk/overlay-prebuilt.css';
 const LIBRARY = 'zenit-ui/styles/zenit-ui.css';
 const MANAGED = [TOKENS, CDK_OVERLAY, THEMES, LIBRARY];
 
-/** Font packages, self-hosted so that no request reaches Google. */
+/**
+ * Font packages, self-hosted so that no request reaches Google. The ranges
+ * must equal the devDependencies of the root package.json, and FONT_IMPORTS
+ * must match the README, `tools/generate-llms.mjs` and the styles of ui-demo
+ * and beispiel-app; `tools/font-setup.spec.mjs` (`npm run test:tools`) checks
+ * both. After a font update by dependabot, copy the new ranges here.
+ */
 const FONT_PACKAGES: Record<string, string> = {
   'material-icons': '^1.13.14',
   '@fontsource/inter': '^5.3.0',
